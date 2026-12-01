@@ -1,75 +1,89 @@
 /**
  * ==============================================================================
  * OBSIDIAN — Intelligent Banking Transaction Management & Fraud Alert System
- * STAGE 4: ACCOUNT MANAGEMENT & HASH MAP ADT IMPLEMENTATION
- * 
- * Assigned Role: Member 2 (Integrated by Member 1)
+ * Account Management & Custom Hash Map ADT
+ *
  * Responsibilities:
- * - Implement Hash Map ADT for O(1) constant-time account lookups
- * - Manage user bank accounts (Alex Morgan Savings, Current, Beneficiaries)
- * - Operations: put(), get(), has(), remove(), updateBalance(), getAll(), size()
- * - Synchronize accounts with browser localStorage
+ * - Implements AccountHashMap with polynomial rolling hash and separate chaining
+ * - Single source of truth for bank accounts and balances
+ * - Enforces atomic balance safety checks (no negative balances, atomic transfers)
+ * - Validates and persists account records in browser localStorage
  * ==============================================================================
  */
 
 class AccountHashMap {
     /**
-     * Initialize Hash Map with internal bucket array
-     * @param {number} bucketCount 
+     * Initialize Hash Map with a fixed bucket table using separate chaining
+     * @param {number} bucketCount
      */
     constructor(bucketCount = 32) {
-        this.bucketCount = bucketCount;
-        this.buckets = new Array(bucketCount).fill(null).map(() => []);
+        this.bucketCount = Math.max(8, Number(bucketCount) || 32);
+        this.buckets = new Array(this.bucketCount).fill(null).map(() => []);
         this.elementCount = 0;
     }
 
     /**
-     * Polynomial rolling hash function for string keys
-     * @param {string} key 
-     * @returns {number} Bucket index
+     * Normalize account ID key consistently
+     * @param {string} key
+     * @returns {string}
      */
-    _hash(key) {
-        let hash = 0;
-        const str = String(key);
-        for (let i = 0; i < str.length; i++) {
-            hash = (hash * 31 + str.charCodeAt(i)) % this.bucketCount;
-        }
-        return Math.abs(hash);
+    _normalizeKey(key) {
+        return String(key || '').trim().toUpperCase();
     }
 
     /**
-     * Put / Insert account into Hash Map
+     * Polynomial rolling hash function for string keys
+     * @param {string} key
+     * @returns {number} Bucket index in [0, bucketCount - 1]
+     */
+    _hash(key) {
+        const str = this._normalizeKey(key);
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+            hash = (hash * 31 + str.charCodeAt(i)) % this.bucketCount;
+        }
+        return hash < 0 ? hash + this.bucketCount : hash;
+    }
+
+    /**
+     * Insert or update an account in the Hash Map
      * Time Complexity: O(1) average
      * @param {string} key - Account ID
      * @param {Object} value - Account record
      */
     put(key, value) {
-        const index = this._hash(key);
+        const normalizedKey = this._normalizeKey(key);
+        if (!normalizedKey) return;
+
+        const index = this._hash(normalizedKey);
         const bucket = this.buckets[index];
 
         for (let i = 0; i < bucket.length; i++) {
-            if (bucket[i][0] === key) {
+            if (bucket[i][0] === normalizedKey) {
                 bucket[i][1] = value;
                 return;
             }
         }
 
-        bucket.push([key, value]);
+        bucket.push([normalizedKey, value]);
         this.elementCount++;
     }
 
     /**
-     * Get / Retrieve account by ID
+     * Retrieve an account by ID
      * Time Complexity: O(1) average
-     * @param {string} key - Account ID
+     * @param {string} key
      * @returns {Object|null}
      */
     get(key) {
-        const index = this._hash(key);
+        const normalizedKey = this._normalizeKey(key);
+        if (!normalizedKey) return null;
+
+        const index = this._hash(normalizedKey);
         const bucket = this.buckets[index];
 
         for (let i = 0; i < bucket.length; i++) {
-            if (bucket[i][0] === key) {
+            if (bucket[i][0] === normalizedKey) {
                 return bucket[i][1];
             }
         }
@@ -77,9 +91,9 @@ class AccountHashMap {
     }
 
     /**
-     * Check if account exists in Hash Map
+     * Check if an account ID exists in the Hash Map
      * Time Complexity: O(1) average
-     * @param {string} key 
+     * @param {string} key
      * @returns {boolean}
      */
     has(key) {
@@ -87,16 +101,20 @@ class AccountHashMap {
     }
 
     /**
-     * Remove account from Hash Map
-     * @param {string} key 
+     * Remove an account from the Hash Map
+     * Time Complexity: O(1) average
+     * @param {string} key
      * @returns {boolean} True if removed
      */
     remove(key) {
-        const index = this._hash(key);
+        const normalizedKey = this._normalizeKey(key);
+        if (!normalizedKey) return false;
+
+        const index = this._hash(normalizedKey);
         const bucket = this.buckets[index];
 
         for (let i = 0; i < bucket.length; i++) {
-            if (bucket[i][0] === key) {
+            if (bucket[i][0] === normalizedKey) {
                 bucket.splice(i, 1);
                 this.elementCount--;
                 return true;
@@ -106,7 +124,22 @@ class AccountHashMap {
     }
 
     /**
-     * Return all accounts as a dictionary object
+     * Return all keys currently stored in the Hash Map
+     * @returns {Array<string>}
+     */
+    keys() {
+        const result = [];
+        for (let b = 0; b < this.buckets.length; b++) {
+            const bucket = this.buckets[b];
+            for (let i = 0; i < bucket.length; i++) {
+                result.push(bucket[i][0]);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Return all accounts as a dictionary object keyed by Account ID
      * @returns {Object}
      */
     toObject() {
@@ -122,7 +155,7 @@ class AccountHashMap {
 
     /**
      * Return all accounts as an array
-     * @returns {Array}
+     * @returns {Array<Object>}
      */
     values() {
         const list = [];
@@ -136,7 +169,28 @@ class AccountHashMap {
     }
 
     /**
-     * Total accounts in Hash Map
+     * Return structural statistics for academic inspection
+     * @returns {Object}
+     */
+    getStats() {
+        let occupiedBuckets = 0;
+        let collisions = 0;
+        for (let b = 0; b < this.buckets.length; b++) {
+            const len = this.buckets[b].length;
+            if (len > 0) occupiedBuckets++;
+            if (len > 1) collisions += (len - 1);
+        }
+        return {
+            entries: this.elementCount,
+            bucketCount: this.bucketCount,
+            occupiedBuckets,
+            collisions,
+            loadFactor: Number((this.elementCount / this.bucketCount).toFixed(3))
+        };
+    }
+
+    /**
+     * Return total stored accounts
      * @returns {number}
      */
     size() {
@@ -144,7 +198,7 @@ class AccountHashMap {
     }
 
     /**
-     * Clear Hash Map
+     * Clear all buckets
      */
     clear() {
         this.buckets = new Array(this.bucketCount).fill(null).map(() => []);
@@ -152,7 +206,6 @@ class AccountHashMap {
     }
 }
 
-// Accounts Module Manager
 const AccountsModule = (function () {
     const STORAGE_KEY = 'obsidian_accounts_v1';
 
@@ -166,8 +219,10 @@ const AccountsModule = (function () {
             currency: 'INR',
             status: 'Active',
             dailyLimit: 100000,
-            ifsc: 'INTL0004582',
-            branch: 'Bengaluru Tech Park'
+            ifsc: 'OBSD0004582',
+            branch: 'Bengaluru Tech Park',
+            isPrimary: true,
+            isExternal: false
         },
         'ACC102': {
             id: 'ACC102',
@@ -178,8 +233,10 @@ const AccountsModule = (function () {
             currency: 'INR',
             status: 'Active',
             dailyLimit: 1000000,
-            ifsc: 'INTL0001099',
-            branch: 'Bengaluru Cyber City'
+            ifsc: 'OBSD0001109',
+            branch: 'Bengaluru Cyber City',
+            isPrimary: false,
+            isExternal: false
         },
         'ACC103': {
             id: 'ACC103',
@@ -191,35 +248,93 @@ const AccountsModule = (function () {
             status: 'Active',
             dailyLimit: 50000,
             ifsc: 'HDFC0001234',
-            branch: 'Indiranagar Branch'
+            branch: 'Indiranagar Branch',
+            isPrimary: false,
+            isExternal: true
         }
     };
 
-    let accountsMap = new AccountHashMap();
+    const accountsMap = new AccountHashMap(32);
+    let isLoaded = false;
+
+    function normalizeAccountRecord(id, raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        const cleanId = String(raw.id || id || '').trim().toUpperCase();
+        const balance = Number(raw.balance);
+        if (!cleanId || !Number.isFinite(balance) || balance < 0) {
+            return null;
+        }
+        return {
+            id: cleanId,
+            accountNumber: String(raw.accountNumber || `XXXX XXXX ${cleanId.slice(-4).padStart(4, '0')}`),
+            name: String(raw.name || `Account ${cleanId}`).trim(),
+            type: String(raw.type || 'Savings Account').trim(),
+            balance: Math.round(balance * 100) / 100,
+            currency: String(raw.currency || 'INR'),
+            status: String(raw.status || 'Active'),
+            dailyLimit: Number.isFinite(Number(raw.dailyLimit)) && Number(raw.dailyLimit) > 0
+                ? Number(raw.dailyLimit)
+                : 100000,
+            ifsc: String(raw.ifsc || 'OBSD0000001').trim().toUpperCase(),
+            branch: String(raw.branch || 'OBSIDIAN Digital Branch').trim(),
+            isPrimary: Boolean(raw.isPrimary || cleanId === 'ACC101'),
+            isExternal: Boolean(raw.isExternal)
+        };
+    }
+
+    function seedDefaults() {
+        accountsMap.clear();
+        const keys = Object.keys(DEFAULT_SEED_ACCOUNTS);
+        for (let i = 0; i < keys.length; i++) {
+            const key = keys[i];
+            accountsMap.put(key, JSON.parse(JSON.stringify(DEFAULT_SEED_ACCOUNTS[key])));
+        }
+        isLoaded = true;
+        saveState();
+    }
 
     function loadState() {
         try {
             const stored = localStorage.getItem(STORAGE_KEY);
-            accountsMap.clear();
+            if (!stored) {
+                seedDefaults();
+                return;
+            }
 
-            if (stored) {
-                const parsed = JSON.parse(stored);
-                for (const key in parsed) {
-                    accountsMap.put(key, parsed[key]);
-                }
-            } else {
-                for (const key in DEFAULT_SEED_ACCOUNTS) {
-                    accountsMap.put(key, JSON.parse(JSON.stringify(DEFAULT_SEED_ACCOUNTS[key])));
-                }
-                saveState();
+            const parsed = JSON.parse(stored);
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                console.warn('[AccountsModule] Malformed accounts payload; restoring defaults.');
+                seedDefaults();
+                return;
             }
-        } catch (e) {
-            console.error('[AccountsModule] Error loading accounts, resetting defaults:', e);
+
             accountsMap.clear();
-            for (const key in DEFAULT_SEED_ACCOUNTS) {
-                accountsMap.put(key, JSON.parse(JSON.stringify(DEFAULT_SEED_ACCOUNTS[key])));
+            let validCount = 0;
+            const keys = Object.keys(parsed);
+            for (let i = 0; i < keys.length; i++) {
+                const normalized = normalizeAccountRecord(keys[i], parsed[keys[i]]);
+                if (normalized) {
+                    accountsMap.put(normalized.id, normalized);
+                    validCount++;
+                }
             }
-            saveState();
+
+            if (validCount === 0) {
+                console.warn('[AccountsModule] No valid account records found; restoring defaults.');
+                seedDefaults();
+                return;
+            }
+
+            isLoaded = true;
+        } catch (e) {
+            console.error('[AccountsModule] Error loading accounts, restoring defaults:', e);
+            seedDefaults();
+        }
+    }
+
+    function ensureLoaded() {
+        if (!isLoaded) {
+            loadState();
         }
     }
 
@@ -232,74 +347,176 @@ const AccountsModule = (function () {
     }
 
     return {
-        init() {
-            loadState();
-            console.log(`[AccountsModule] Hash Map initialized with ${accountsMap.size()} accounts.`);
+        init(forceReload = false) {
+            if (!isLoaded || forceReload) {
+                loadState();
+            }
+            return accountsMap.size();
         },
 
         getHashMap() {
+            ensureLoaded();
             return accountsMap;
         },
 
+        getHashMapStats() {
+            ensureLoaded();
+            return accountsMap.getStats();
+        },
+
         getAccount(id) {
-            if (accountsMap.size() === 0) loadState();
+            ensureLoaded();
+            if (!id) return null;
             return accountsMap.get(id);
         },
 
         hasAccount(id) {
-            if (accountsMap.size() === 0) loadState();
+            ensureLoaded();
+            if (!id) return false;
             return accountsMap.has(id);
         },
 
         getAllAccounts() {
-            if (accountsMap.size() === 0) loadState();
+            ensureLoaded();
             return accountsMap.toObject();
         },
 
+        getAccountsList() {
+            ensureLoaded();
+            return accountsMap.values();
+        },
+
         registerAccount(account) {
-            if (!account || !account.id) return false;
-            accountsMap.put(account.id, account);
-            saveState();
-            return true;
-        },
-
-        updateBalance(id, delta) {
-            const acc = this.getAccount(id);
-            if (!acc) return false;
-            acc.balance += delta;
-            saveState();
-            return true;
-        },
-
-        debit(id, amount) {
-            const acc = this.getAccount(id);
-            if (!acc || acc.balance < amount) {
-                return { success: false, balance: acc ? acc.balance : 0, message: 'Insufficient funds.' };
+            ensureLoaded();
+            const normalized = normalizeAccountRecord(account && account.id, account);
+            if (!normalized) {
+                return { success: false, message: 'Invalid account details provided.' };
             }
-            acc.balance -= amount;
+            if (accountsMap.has(normalized.id)) {
+                return { success: false, message: `Account ID "${normalized.id}" already exists.` };
+            }
+            accountsMap.put(normalized.id, normalized);
             saveState();
-            return { success: true, balance: acc.balance, message: 'Debit successful.' };
+            return {
+                success: true,
+                account: normalized,
+                message: `Account "${normalized.name}" (${normalized.id}) registered successfully.`
+            };
         },
 
+        /**
+         * Safely credit an account
+         * @param {string} id
+         * @param {number} amount
+         * @returns {Object}
+         */
         credit(id, amount) {
-            const acc = this.getAccount(id);
-            if (!acc) {
-                return { success: false, balance: 0, message: 'Account not found.' };
+            ensureLoaded();
+            const num = Number(amount);
+            if (!Number.isFinite(num) || num <= 0) {
+                return { success: false, balance: 0, message: 'Credit amount must be a finite positive number.' };
             }
-            acc.balance += amount;
+            const acc = accountsMap.get(id);
+            if (!acc) {
+                return { success: false, balance: 0, message: `Account "${id}" not found.` };
+            }
+            acc.balance = Math.round((acc.balance + num) * 100) / 100;
             saveState();
             return { success: true, balance: acc.balance, message: 'Credit successful.' };
         },
 
+        /**
+         * Safely debit an account (never permits negative balance)
+         * @param {string} id
+         * @param {number} amount
+         * @returns {Object}
+         */
+        debit(id, amount) {
+            ensureLoaded();
+            const num = Number(amount);
+            if (!Number.isFinite(num) || num <= 0) {
+                return { success: false, balance: 0, message: 'Debit amount must be a finite positive number.' };
+            }
+            const acc = accountsMap.get(id);
+            if (!acc) {
+                return { success: false, balance: 0, message: `Account "${id}" not found.` };
+            }
+            if (acc.balance < num) {
+                return { success: false, balance: acc.balance, message: 'Insufficient funds.' };
+            }
+            acc.balance = Math.round((acc.balance - num) * 100) / 100;
+            saveState();
+            return { success: true, balance: acc.balance, message: 'Debit successful.' };
+        },
+
+        /**
+         * Atomic transfer between two registered accounts
+         * Both debit and credit succeed together, or neither occurs
+         * @param {string} fromId
+         * @param {string} toId
+         * @param {number} amount
+         * @returns {Object}
+         */
+        transferAtomic(fromId, toId, amount) {
+            ensureLoaded();
+            const num = Number(amount);
+            if (!Number.isFinite(num) || num <= 0) {
+                return { success: false, message: 'Transfer amount must be a finite positive number.' };
+            }
+
+            const sender = accountsMap.get(fromId);
+            const receiver = accountsMap.get(toId);
+
+            if (!sender) {
+                return { success: false, message: `Sender account "${fromId}" not found.` };
+            }
+            if (!receiver) {
+                return { success: false, message: `Destination account "${toId}" is not a registered account.` };
+            }
+            if (sender.id === receiver.id) {
+                return { success: false, message: 'Source and destination accounts must be different.' };
+            }
+            if (sender.balance < num) {
+                return { success: false, message: 'Insufficient balance in sender account.' };
+            }
+
+            sender.balance = Math.round((sender.balance - num) * 100) / 100;
+            receiver.balance = Math.round((receiver.balance + num) * 100) / 100;
+            saveState();
+
+            return {
+                success: true,
+                senderBalance: sender.balance,
+                receiverBalance: receiver.balance,
+                message: 'Atomic transfer completed.'
+            };
+        },
+
+        /**
+         * Safe delta balance update (preserves non-negative balance invariant)
+         * @param {string} id
+         * @param {number} delta
+         * @returns {boolean}
+         */
+        updateBalance(id, delta) {
+            ensureLoaded();
+            const num = Number(delta);
+            if (!Number.isFinite(num)) return false;
+            if (num > 0) return this.credit(id, num).success;
+            if (num < 0) return this.debit(id, Math.abs(num)).success;
+            return this.hasAccount(id);
+        },
+
         resetDefaults() {
             localStorage.removeItem(STORAGE_KEY);
-            loadState();
+            isLoaded = false;
+            seedDefaults();
             return true;
         }
     };
 })();
 
-// Global export for browser & Node environments
+// Global export for browser and Node test environments
 if (typeof window !== 'undefined') {
     window.AccountHashMap = AccountHashMap;
     window.AccountsModule = AccountsModule;
@@ -308,5 +525,3 @@ if (typeof globalThis !== 'undefined') {
     globalThis.AccountHashMap = AccountHashMap;
     globalThis.AccountsModule = AccountsModule;
 }
-
-console.log('[System Init] accounts.js loaded (Stage 4 Fully Implemented)');

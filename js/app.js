@@ -1,90 +1,181 @@
 /**
  * ==============================================================================
  * OBSIDIAN — Intelligent Banking Transaction Management & Fraud Alert System
- * STAGE 3: APPLICATION CONTROLLER & UI ORCHESTRATOR
- * 
- * Assigned Role: Member 1
- * Responsibilities in Stage 3:
- * - Application initialization & coordination with TransactionModule & TransactionStack
- * - Real-time Stack visualization (LIFO principle)
- * - Multi-entry Undo button bindings (Header, Transactions, Stack Card) with confirmation
- * - Manual Sorting integration (Bubble Sort, Selection Sort, Chronological)
- * - Manual Linear Search integration
- * - Dynamic status badge for REVERSED transactions
- * - Full synchronization with localStorage
+ * Application Controller & UI Orchestrator
+ *
+ * Responsibilities:
+ * - Deterministic single-pass initialization across all banking modules
+ * - Safe DOM construction (textContent / delegated listeners, zero unsafe HTML injection)
+ * - Section routing, keyboard accessibility, modals, pagination, and notifications
+ * - Real-time synchronization across Dashboard, Ledger, Transactions, Alerts, Accounts & Settings
  * ==============================================================================
  */
 
 const appUI = {
-    // Current active view
+    isInitialized: false,
     currentSection: 'dashboard',
+    currentPage: 1,
+    pageSize: 15,
 
-    // Section title mapping
     sectionTitles: {
         'dashboard': 'Dashboard',
         'transactions': 'Transaction History & Ledger',
         'new-transaction': 'New Transaction',
-        'fraud-alerts': 'Fraud Alerts & Anomaly Logs',
+        'fraud-alerts': 'Fraud Alerts & Security Monitor',
         'accounts': 'Account Management',
         'settings': 'System Settings'
     },
 
     /**
-     * Application entry point (Stage 4 Integrated)
+     * Application entry point (guarded against accidental double initialization)
      */
     init() {
-        // 1. Initialize Subsystems (Blacklist, Alerts, Accounts, Engine)
-        if (typeof BlacklistManager !== 'undefined') BlacklistManager.init();
-        if (typeof AlertManager !== 'undefined') AlertManager.init();
-        if (typeof AccountsModule !== 'undefined') AccountsModule.init();
+        if (this.isInitialized) {
+            this.refreshUI();
+            return;
+        }
+
+        // 1. Initialize core domain modules in strict dependency order
         TransactionModule.init();
 
-        // 2. Setup Navigation & Shell
+        // 2. Setup Navigation, Search & Shell
         this.setupNavigation();
         this.setupMobileMenu();
+        this.setupGlobalSearch();
         this.setupNotificationDropdown();
         this.setupNewTransactionTabs();
 
-        // 3. Setup Transaction Form Interactions
-        this.populateAccountSelects();
+        // 3. Setup Forms, Accounts & Modals (listeners attached once)
         this.setupTransactionForms();
+        this.setupLinkAccountModal();
+        this.setupModalControls();
 
-        // 4. Setup Undo, Sorting, Search & Modal
+        // 4. Setup Undo, Filters, Pagination, Blacklist, Alerts & Settings
         this.setupUndoButtons();
         this.setupSearchAndFilters();
-        this.setupModalControls();
+        this.setupDelegatedListeners();
+        this.setupBlacklistControls();
+        this.setupSettingsControls();
         this.setupQuickLinks();
         this.setupResetDemoData();
 
-        // 5. Setup Stage 4 Integrations (Blacklist Set Controls)
-        this.setupBlacklistControls();
-
-        // 6. Initial Render of Dashboard, Ledger & 6 Data Structures
+        // 5. Populate initial selects & sync all UI views
+        this.populateAccountSelects();
+        this.syncSettingsControls();
         this.refreshUI();
 
-        console.log('[System] OBSIDIAN Stage 4 Integrated System initialized successfully.');
+        this.isInitialized = true;
     },
 
     /**
-     * Synchronize all UI views with underlying data models (Stage 4)
+     * Synchronize all UI views with underlying single-source-of-truth modules
      */
     refreshUI() {
+        this.populateAccountSelects();
         this.updateAccountDropdownHints();
         this.updateDashboardMetrics();
         this.renderRecentTransactions();
         this.renderTransactionsTable();
         this.renderStackVisualization();
-        this.updateAccountsSectionBalances();
+        this.renderAccountsSection();
         this.renderBlacklistChips();
         this.renderFraudAlerts();
         this.updateAlertMetrics();
         this.renderDashboardAlertsPreview();
         this.renderHeaderNotifications();
         this.updateDataStructuresMatrix();
+        this.updateSystemStatusIndicator();
     },
 
     /* ==========================================================================
-       NAVIGATION & SECTION ROUTING
+       SAFE DOM ELEMENT HELPERS
+       ========================================================================== */
+
+    el(tag, attrs = {}, text = null) {
+        const node = document.createElement(tag);
+        for (const key in attrs) {
+            const val = attrs[key];
+            if (val === null || val === undefined) continue;
+            if (key === 'className') {
+                node.className = val;
+            } else if (key === 'style' && typeof val === 'object') {
+                Object.assign(node.style, val);
+            } else if (key.startsWith('data-')) {
+                node.setAttribute(key, String(val));
+            } else if (key in node && key !== 'type' && key !== 'role') {
+                try {
+                    node[key] = val;
+                } catch (_) {
+                    node.setAttribute(key, String(val));
+                }
+            } else {
+                node.setAttribute(key, String(val));
+            }
+        }
+        if (text !== null && text !== undefined) {
+            node.textContent = String(text);
+        }
+        return node;
+    },
+
+    clearNode(node) {
+        if (!node) return;
+        while (node.firstChild) {
+            node.removeChild(node.firstChild);
+        }
+    },
+
+    createBadge(text, className) {
+        return this.el('span', { className }, text);
+    },
+
+    createTypeBadge(type) {
+        const upper = String(type || '').toUpperCase();
+        if (upper === 'DEPOSIT') return this.createBadge('Deposit', 'type-tag deposit');
+        if (upper === 'WITHDRAWAL') return this.createBadge('Withdrawal', 'type-tag withdrawal');
+        if (upper === 'TRANSFER') return this.createBadge('Transfer', 'type-tag transfer');
+        return this.createBadge(upper || 'OTHER', 'type-tag');
+    },
+
+    createStatusBadge(status) {
+        const upper = String(status || '').toUpperCase();
+        if (upper === 'COMPLETED') return this.createBadge('Completed', 'badge badge-success');
+        if (upper === 'PENDING') return this.createBadge('Pending', 'badge badge-warning');
+        if (upper === 'PROCESSING') return this.createBadge('Processing', 'badge badge-warning');
+        if (upper === 'FAILED') return this.createBadge('Failed', 'badge badge-danger');
+        if (upper === 'FLAGGED') return this.createBadge('Flagged', 'badge badge-flagged');
+        if (upper === 'REVERSED') return this.createBadge('Reversed', 'badge badge-reversed');
+        return this.createBadge(upper || 'UNKNOWN', 'badge badge-neutral');
+    },
+
+    createSignedAmountNode(type, amount, status) {
+        const upper = String(type || '').toUpperCase();
+        const isDeposit = upper === 'DEPOSIT';
+        const formatted = `${isDeposit ? '+' : '-'}${TransactionModule.formatINR(amount)}`;
+        const span = this.el('span', {
+            className: `txn-amount ${isDeposit ? 'positive' : 'negative'}`
+        }, formatted);
+
+        if (status === 'REVERSED') {
+            const strike = this.el('s', { style: { color: '#999' } });
+            strike.appendChild(span);
+            return strike;
+        }
+        return span;
+    },
+
+    formatAccountSummary(txn) {
+        if (txn.type === 'TRANSFER') {
+            return `${txn.fromAccount || 'SRC'} \u2192 ${txn.toAccount || 'DST'}`;
+        }
+        if (txn.type === 'DEPOSIT') {
+            return txn.toAccount || 'ACC101';
+        }
+        return txn.fromAccount || 'ACC101';
+    },
+
+    /* ==========================================================================
+       NAVIGATION, GLOBAL SEARCH & SHELL CONTROLS
        ========================================================================== */
 
     switchSection(sectionId) {
@@ -92,10 +183,12 @@ const appUI = {
 
         const navLinks = document.querySelectorAll('.nav-link');
         navLinks.forEach(link => {
-            if (link.getAttribute('data-section') === sectionId) {
-                link.classList.add('active');
+            const isActive = link.getAttribute('data-section') === sectionId;
+            link.classList.toggle('active', isActive);
+            if (isActive) {
+                link.setAttribute('aria-current', 'page');
             } else {
-                link.classList.remove('active');
+                link.removeAttribute('aria-current');
             }
         });
 
@@ -114,7 +207,9 @@ const appUI = {
 
         this.currentSection = sectionId;
         this.closeMobileSidebar();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
     },
 
     setupNavigation() {
@@ -154,19 +249,60 @@ const appUI = {
         }
     },
 
+    setupGlobalSearch() {
+        const globalInput = document.getElementById('header-global-search');
+        const filterInput = document.getElementById('txn-filter-search');
+        if (!globalInput) return;
+
+        const runGlobalSearch = (switchView) => {
+            if (filterInput) {
+                filterInput.value = globalInput.value;
+            }
+            this.currentPage = 1;
+            if (switchView && this.currentSection !== 'transactions') {
+                this.switchSection('transactions');
+            }
+            this.renderTransactionsTable();
+        };
+
+        globalInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                runGlobalSearch(true);
+            }
+        });
+
+        globalInput.addEventListener('input', () => {
+            if (this.currentSection === 'transactions') {
+                runGlobalSearch(false);
+            }
+        });
+    },
+
     setupNotificationDropdown() {
         const bellBtn = document.getElementById('notification-bell-btn');
         const dropdown = document.getElementById('notification-dropdown');
 
         if (bellBtn && dropdown) {
+            const setOpen = (open) => {
+                dropdown.classList.toggle('show', open);
+                bellBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            };
+
             bellBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                dropdown.classList.toggle('show');
+                setOpen(!dropdown.classList.contains('show'));
             });
 
             document.addEventListener('click', (e) => {
                 if (!dropdown.contains(e.target) && !bellBtn.contains(e.target)) {
-                    dropdown.classList.remove('show');
+                    setOpen(false);
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && dropdown.classList.contains('show')) {
+                    setOpen(false);
                 }
             });
         }
@@ -178,8 +314,11 @@ const appUI = {
             btn.addEventListener('click', () => {
                 const targetTab = btn.getAttribute('data-tab');
 
-                tabBtns.forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
+                tabBtns.forEach(b => {
+                    const active = b === btn;
+                    b.classList.toggle('active', active);
+                    b.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
 
                 const forms = document.querySelectorAll('.txn-form');
                 forms.forEach(form => form.classList.remove('active'));
@@ -193,12 +332,89 @@ const appUI = {
     },
 
     /* ==========================================================================
-       STAGE 3: STACK ADT UNDO CONTROLLER
+       DELEGATED INTERACTION LISTENERS (Zero inline onclick handlers)
        ========================================================================== */
 
-    /**
-     * Setup event listeners for Undo action buttons
-     */
+    setupDelegatedListeners() {
+        // Ledger "Details" buttons
+        const ledgerTbody = document.getElementById('full-transactions-tbody');
+        if (ledgerTbody) {
+            ledgerTbody.addEventListener('click', (e) => {
+                const viewBtn = e.target.closest('[data-action="view-txn"]');
+                if (viewBtn) {
+                    const txnId = viewBtn.getAttribute('data-txn-id');
+                    if (txnId) this.openTransactionDetail(txnId);
+                    return;
+                }
+                const clearBtn = e.target.closest('[data-action="clear-filters"]');
+                if (clearBtn) {
+                    this.clearAllFilters();
+                }
+            });
+        }
+
+        // Pagination controls
+        const paginationControls = document.getElementById('txn-pagination-controls');
+        if (paginationControls) {
+            paginationControls.addEventListener('click', (e) => {
+                const pageBtn = e.target.closest('button[data-page]');
+                if (!pageBtn || pageBtn.disabled) return;
+                const page = parseInt(pageBtn.getAttribute('data-page'), 10);
+                if (!isNaN(page) && page >= 1) {
+                    this.currentPage = page;
+                    this.renderTransactionsTable();
+                }
+            });
+        }
+
+        // Blacklist chip removal
+        const chipsContainer = document.getElementById('blacklist-chips-container');
+        if (chipsContainer) {
+            chipsContainer.addEventListener('click', (e) => {
+                const delBtn = e.target.closest('button[data-blacklist-remove]');
+                if (delBtn) {
+                    const entry = delBtn.getAttribute('data-blacklist-remove');
+                    if (entry) this.removeBlacklistEntry(entry);
+                }
+            });
+        }
+
+        // Fraud alerts Resolve / Dismiss actions
+        const alertsContainer = document.getElementById('fraud-alerts-container');
+        if (alertsContainer) {
+            alertsContainer.addEventListener('click', (e) => {
+                const resolveBtn = e.target.closest('button[data-alert-resolve]');
+                if (resolveBtn) {
+                    const id = resolveBtn.getAttribute('data-alert-resolve');
+                    if (id) this.resolveFraudAlert(id);
+                    return;
+                }
+                const dismissBtn = e.target.closest('button[data-alert-dismiss]');
+                if (dismissBtn) {
+                    const id = dismissBtn.getAttribute('data-alert-dismiss');
+                    if (id) this.dismissFraudAlert(id);
+                }
+            });
+        }
+
+        // Header notifications click -> Fraud Alerts section
+        const notifList = document.getElementById('header-notifications-list');
+        if (notifList) {
+            notifList.addEventListener('click', (e) => {
+                const item = e.target.closest('.notification-item[data-goto-alerts="true"]');
+                if (item) {
+                    const dropdown = document.getElementById('notification-dropdown');
+                    if (dropdown) dropdown.classList.remove('show');
+                    this.switchSection('fraud-alerts');
+                }
+            });
+        }
+    },
+
+    /* ==========================================================================
+       STACK ADT UNDO CONTROLLER
+       ========================================================================== */
+
     setupUndoButtons() {
         const undoButtons = [
             document.getElementById('btn-undo-header'),
@@ -213,43 +429,34 @@ const appUI = {
         });
     },
 
-    /**
-     * Execute Undo operation with user confirmation and LIFO popping
-     */
     handleUndoAction() {
         const undoStack = TransactionModule.getUndoStack();
 
         if (!undoStack || undoStack.isEmpty()) {
-            this.showToast('The Undo Stack is currently empty. No transactions to reverse.', 'warning');
+            this.showToast('The Undo Stack is currently empty. Complete a transaction first to enable LIFO undo.', 'warning');
             return;
         }
 
-        // Peek top item to show detailed confirmation
         const topAction = undoStack.peek();
-        const confirmationMsg = `Undo Last Transaction (Stack LIFO)?\n\n` +
+        const confirmationMsg = `Undo Last Session Transaction (Stack LIFO)?\n\n` +
             `• Transaction ID: ${topAction.transactionId}\n` +
             `• Type: ${topAction.type}\n` +
             `• Amount: ${TransactionModule.formatINR(topAction.amount)}\n\n` +
-            `This will reverse the transaction and restore original account balances.`;
+            `This will atomically reverse the transaction and restore original account balances.`;
 
-        const confirmed = window.confirm(confirmationMsg);
+        const confirmed = typeof window.confirm === 'function' ? window.confirm(confirmationMsg) : true;
         if (!confirmed) return;
 
-        // Perform Undo
         const result = TransactionModule.undoLastTransaction();
 
         if (result.success) {
             this.showToast(result.message, 'success');
-            this.populateAccountSelects();
             this.refreshUI();
         } else {
             this.showToast(result.message, 'danger');
         }
     },
 
-    /**
-     * Render the live Undo Stack Visualization widget (LIFO Principle)
-     */
     renderStackVisualization() {
         const stackContainer = document.getElementById('undo-stack-container');
         const countDisplay = document.getElementById('stack-count-display');
@@ -260,12 +467,10 @@ const appUI = {
         const stackItems = undoStack ? undoStack.toArray() : [];
         const stackSize = stackItems.length;
 
-        // Update badges & size counters
         if (countDisplay) countDisplay.textContent = `Stack Size: ${stackSize}`;
-        if (headerBadge) headerBadge.textContent = stackSize;
-        if (txnBadge) txnBadge.textContent = stackSize;
+        if (headerBadge) headerBadge.textContent = String(stackSize);
+        if (txnBadge) txnBadge.textContent = String(stackSize);
 
-        // Update button states
         const undoButtons = [
             document.getElementById('btn-undo-header'),
             document.getElementById('btn-undo-transactions'),
@@ -274,77 +479,65 @@ const appUI = {
 
         undoButtons.forEach(btn => {
             if (btn) {
-                if (stackSize === 0) {
-                    btn.disabled = true;
-                    btn.classList.add('disabled');
-                } else {
-                    btn.disabled = false;
-                    btn.classList.remove('disabled');
-                }
+                btn.disabled = stackSize === 0;
+                btn.classList.toggle('disabled', stackSize === 0);
             }
         });
 
         if (!stackContainer) return;
+        this.clearNode(stackContainer);
 
-        // Render Stack contents
         if (stackSize === 0) {
-            stackContainer.innerHTML = `
-                <div class="stack-empty-msg">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                        <polyline points="17 8 12 3 7 8"></polyline>
-                        <line x1="12" y1="3" x2="12" y2="15"></line>
-                    </svg>
-                    <div><strong>The Undo Stack is currently empty.</strong></div>
-                    <div style="font-size: 0.76rem; color: #777;">Perform a deposit, withdrawal, or transfer to push an entry onto the stack.</div>
-                </div>
-            `;
+            const emptyBox = this.el('div', { className: 'stack-empty-msg' });
+            const title = this.el('div');
+            title.appendChild(this.el('strong', {}, 'The Session Undo Stack is currently empty.'));
+            const sub = this.el('div', { style: { fontSize: '0.76rem', color: '#777' } },
+                'Execute a deposit, withdrawal, or transfer to push a reversible entry onto the Stack (historical seed records are preserved separately).');
+            emptyBox.appendChild(title);
+            emptyBox.appendChild(sub);
+            stackContainer.appendChild(emptyBox);
             return;
         }
 
-        // Render from TOP (latest) to BOTTOM (oldest)
-        let html = '';
-        const maxDisplay = 5; // Display up to 5 topmost items
+        const maxDisplay = 5;
         const startIndex = stackSize - 1;
         const endIndex = Math.max(0, stackSize - maxDisplay);
 
         for (let i = startIndex; i >= endIndex; i--) {
             const item = stackItems[i];
             const isTop = (i === startIndex);
-            const topBadge = isTop 
-                ? `<span class="stack-top-indicator">[TOP / PEEK]</span>` 
-                : `<span style="font-size: 0.68rem; color: #888; font-family: var(--font-mono);">Pos: ${i + 1}</span>`;
 
-            const typeBadge = this.getTypeBadge(item.type);
-            const amountFormatted = TransactionModule.formatINR(item.amount);
+            const row = this.el('div', { className: `stack-item ${isTop ? 'is-top' : ''}` });
+            const meta = this.el('div', { className: 'stack-item-meta' });
 
-            html += `
-                <div class="stack-item ${isTop ? 'is-top' : ''}">
-                    <div class="stack-item-meta">
-                        ${topBadge}
-                        <span class="stack-item-id">${item.transactionId}</span>
-                        ${typeBadge}
-                    </div>
-                    <div>
-                        <span class="stack-item-amount">${amountFormatted}</span>
-                    </div>
-                </div>
-            `;
+            if (isTop) {
+                meta.appendChild(this.el('span', { className: 'stack-top-indicator' }, '[TOP / PEEK]'));
+            } else {
+                meta.appendChild(this.el('span', {
+                    style: { fontSize: '0.68rem', color: '#888', fontFamily: 'var(--font-mono)' }
+                }, `Pos: ${i + 1}`));
+            }
+
+            meta.appendChild(this.el('span', { className: 'stack-item-id' }, item.transactionId));
+            meta.appendChild(this.createTypeBadge(item.type));
+
+            const amtWrap = this.el('div');
+            amtWrap.appendChild(this.el('span', { className: 'stack-item-amount' }, TransactionModule.formatINR(item.amount)));
+
+            row.appendChild(meta);
+            row.appendChild(amtWrap);
+            stackContainer.appendChild(row);
         }
 
         if (stackSize > maxDisplay) {
-            html += `
-                <div style="text-align: center; font-size: 0.75rem; color: var(--secondary-text); padding: 4px;">
-                    + ${stackSize - maxDisplay} more historical items beneath in Stack...
-                </div>
-            `;
+            stackContainer.appendChild(this.el('div', {
+                style: { textAlign: 'center', fontSize: '0.75rem', color: 'var(--secondary-text)', padding: '4px' }
+            }, `+ ${stackSize - maxDisplay} more reversible session items beneath in Stack`));
         }
-
-        stackContainer.innerHTML = html;
     },
 
     /* ==========================================================================
-       TRANSACTION FORMS & ACCOUNT SELECTORS
+       TRANSACTION FORMS & ACCOUNT SELECTORS (Single-Bind Listeners)
        ========================================================================== */
 
     populateAccountSelects() {
@@ -360,23 +553,36 @@ const appUI = {
             return;
         }
 
-        const buildOptions = (selectedId) => {
-            return accountKeys.map(key => {
+        const fillSelect = (selectEl, defaultId, includeCustomExternal = false) => {
+            const previousVal = selectEl.value;
+            this.clearNode(selectEl);
+
+            for (let i = 0; i < accountKeys.length; i++) {
+                const key = accountKeys[i];
                 const acc = accounts[key];
-                const isSelected = key === selectedId ? 'selected' : '';
-                return `<option value="${acc.id}" ${isSelected}>${acc.name} (${acc.id}) — ${TransactionModule.formatINR(acc.balance)}</option>`;
-            }).join('');
+                const opt = this.el('option', { value: acc.id },
+                    `${acc.name} (${acc.id}) — ${TransactionModule.formatINR(acc.balance)}`);
+                selectEl.appendChild(opt);
+            }
+
+            if (includeCustomExternal) {
+                selectEl.appendChild(this.el('option', { value: '__CUSTOM__' },
+                    'External / Unregistered Account ID (AML Blacklist Test)...'));
+            }
+
+            if (previousVal && (accounts[previousVal] || (includeCustomExternal && previousVal === '__CUSTOM__'))) {
+                selectEl.value = previousVal;
+            } else if (accounts[defaultId]) {
+                selectEl.value = defaultId;
+            } else if (accountKeys.length > 0) {
+                selectEl.value = accountKeys[0];
+            }
         };
 
-        depositSelect.innerHTML = buildOptions('ACC101');
-        withdrawSelect.innerHTML = buildOptions('ACC101');
-        transferFromSelect.innerHTML = buildOptions('ACC101');
-        transferToSelect.innerHTML = buildOptions('ACC102');
-
-        depositSelect.addEventListener('change', () => this.updateAccountDropdownHints());
-        withdrawSelect.addEventListener('change', () => this.updateAccountDropdownHints());
-        transferFromSelect.addEventListener('change', () => this.updateAccountDropdownHints());
-        transferToSelect.addEventListener('change', () => this.updateAccountDropdownHints());
+        fillSelect(depositSelect, 'ACC101', false);
+        fillSelect(withdrawSelect, 'ACC101', false);
+        fillSelect(transferFromSelect, 'ACC101', false);
+        fillSelect(transferToSelect, 'ACC102', true);
     },
 
     updateAccountDropdownHints() {
@@ -402,29 +608,50 @@ const appUI = {
 
         const toSelect = document.getElementById('transfer-to-account');
         const toHint = document.getElementById('transfer-to-hint');
+        const customWrapper = document.getElementById('transfer-custom-wrapper');
+
+        if (toSelect && customWrapper) {
+            customWrapper.classList.toggle('hidden', toSelect.value !== '__CUSTOM__');
+        }
+
         if (toSelect && toHint) {
-            if (fromSelect && toSelect.value === fromSelect.value) {
-                toHint.innerHTML = `<span style="color: var(--danger); font-weight: 700;">Cannot transfer to the same account</span>`;
+            this.clearNode(toHint);
+            if (toSelect.value === '__CUSTOM__') {
+                toHint.textContent = 'Enter an external or blacklisted identifier below to test security validation.';
+            } else if (fromSelect && toSelect.value === fromSelect.value) {
+                toHint.appendChild(this.el('span', { style: { color: 'var(--danger)', fontWeight: '700' } },
+                    'Cannot transfer to the same account'));
             } else if (accounts[toSelect.value]) {
                 toHint.textContent = `Destination Balance: ${TransactionModule.formatINR(accounts[toSelect.value].balance)}`;
             } else {
-                toHint.textContent = 'External / Beneficiary Account';
+                toHint.textContent = 'Select a registered destination account.';
             }
         }
     },
 
     setupTransactionForms() {
-        // --- 1. DEPOSIT ---
+        // Bind dropdown hint updates ONCE (prevents listener duplication)
+        const selectIds = ['deposit-account', 'withdrawal-account', 'transfer-from-account', 'transfer-to-account'];
+        selectIds.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('change', () => this.updateAccountDropdownHints());
+            }
+        });
+
+        // 1. Deposit Form
         const depositForm = document.getElementById('form-deposit');
         if (depositForm) {
             depositForm.addEventListener('submit', (e) => {
                 e.preventDefault();
-
                 const accountId = document.getElementById('deposit-account').value;
                 const amountInput = document.getElementById('deposit-amount');
                 const remarksInput = document.getElementById('deposit-remarks');
+                const modeSelect = document.getElementById('deposit-mode');
+
                 const amount = parseFloat(amountInput.value);
-                const remarks = remarksInput.value;
+                const rawRemarks = remarksInput.value.trim();
+                const remarks = rawRemarks || (modeSelect ? `Deposit via ${modeSelect.value}` : '');
 
                 const result = TransactionModule.deposit(accountId, amount, remarks);
 
@@ -432,25 +659,27 @@ const appUI = {
                     this.showToast(result.message, 'success');
                     amountInput.value = '';
                     remarksInput.value = '';
-                    this.populateAccountSelects();
                     this.refreshUI();
                 } else {
-                    this.showToast(result.message, 'danger');
+                    this.showToast(result.message, result.status === 'FLAGGED' ? 'warning' : 'danger');
+                    this.refreshUI();
                 }
             });
         }
 
-        // --- 2. WITHDRAWAL ---
+        // 2. Withdrawal Form
         const withdrawalForm = document.getElementById('form-withdrawal');
         if (withdrawalForm) {
             withdrawalForm.addEventListener('submit', (e) => {
                 e.preventDefault();
-
                 const accountId = document.getElementById('withdrawal-account').value;
                 const amountInput = document.getElementById('withdrawal-amount');
                 const remarksInput = document.getElementById('withdrawal-remarks');
+                const channelSelect = document.getElementById('withdrawal-channel');
+
                 const amount = parseFloat(amountInput.value);
-                const remarks = remarksInput.value;
+                const rawRemarks = remarksInput.value.trim();
+                const remarks = rawRemarks || (channelSelect ? `Withdrawal via ${channelSelect.value}` : '');
 
                 const result = TransactionModule.withdraw(accountId, amount, remarks);
 
@@ -458,26 +687,33 @@ const appUI = {
                     this.showToast(result.message, 'success');
                     amountInput.value = '';
                     remarksInput.value = '';
-                    this.populateAccountSelects();
                     this.refreshUI();
                 } else {
-                    this.showToast(result.message, 'danger');
+                    this.showToast(result.message, result.status === 'FLAGGED' ? 'warning' : 'danger');
+                    this.refreshUI();
                 }
             });
         }
 
-        // --- 3. MONEY TRANSFER ---
+        // 3. Transfer Form
         const transferForm = document.getElementById('form-transfer');
         if (transferForm) {
             transferForm.addEventListener('submit', (e) => {
                 e.preventDefault();
-
                 const fromAccountId = document.getElementById('transfer-from-account').value;
-                const toAccountId = document.getElementById('transfer-to-account').value;
+                const toSelectVal = document.getElementById('transfer-to-account').value;
+                const customInput = document.getElementById('transfer-custom-account-id');
+                const toAccountId = toSelectVal === '__CUSTOM__'
+                    ? (customInput ? customInput.value.trim() : '')
+                    : toSelectVal;
+
                 const amountInput = document.getElementById('transfer-amount');
                 const noteInput = document.getElementById('transfer-note');
+                const methodSelect = document.getElementById('transfer-method');
+
                 const amount = parseFloat(amountInput.value);
-                const note = noteInput.value;
+                const rawNote = noteInput.value.trim();
+                const note = rawNote || (methodSelect ? `${methodSelect.value} Transfer to ${toAccountId}` : '');
 
                 const result = TransactionModule.transfer(fromAccountId, toAccountId, amount, note);
 
@@ -485,21 +721,22 @@ const appUI = {
                     this.showToast(result.message, 'success');
                     amountInput.value = '';
                     noteInput.value = '';
-                    this.populateAccountSelects();
+                    if (customInput) customInput.value = '';
                     this.refreshUI();
                 } else {
-                    this.showToast(result.message, 'danger');
+                    this.showToast(result.message, result.status === 'FLAGGED' ? 'warning' : 'danger');
+                    this.refreshUI();
                 }
             });
         }
     },
 
     /* ==========================================================================
-       DASHBOARD SYNCHRONIZATION
+       DASHBOARD METRICS & RECENT TRANSACTIONS
        ========================================================================== */
 
     updateDashboardMetrics() {
-        const transactions = TransactionModule.getAllTransactions();
+        const stats = TransactionModule.getDashboardStats();
         const primaryAccount = TransactionModule.getAccount('ACC101');
 
         const balanceElement = document.getElementById('dashboard-total-balance');
@@ -510,66 +747,84 @@ const appUI = {
             if (cardBalanceElement) cardBalanceElement.textContent = formatted;
         }
 
-        const totalTxnsElement = document.getElementById('dashboard-total-transactions');
-        if (totalTxnsElement) {
-            totalTxnsElement.textContent = transactions.length;
+        const balanceTrend = document.getElementById('dashboard-balance-trend');
+        const balanceSubtext = document.getElementById('dashboard-balance-subtext');
+        if (balanceTrend) {
+            balanceTrend.textContent = TransactionModule.formatINR(stats.ownedTotalBalance);
+        }
+        if (balanceSubtext) {
+            balanceSubtext.textContent = `across ${stats.ownedCount} owned account${stats.ownedCount === 1 ? '' : 's'}`;
         }
 
-        const successfulTxns = transactions.filter(t => t.status === 'COMPLETED').length;
-        const successTxnsElement = document.getElementById('dashboard-successful-transactions');
-        if (successTxnsElement) {
-            successTxnsElement.textContent = successfulTxns;
+        const totalTxnsElement = document.getElementById('dashboard-total-transactions');
+        if (totalTxnsElement) totalTxnsElement.textContent = String(stats.total);
+
+        const txnsSubtext = document.getElementById('dashboard-txns-subtext');
+        if (txnsSubtext) {
+            txnsSubtext.textContent = `${stats.pending} pending • ${stats.flagged} flagged • ${stats.failed} failed`;
         }
+
+        const successTxnsElement = document.getElementById('dashboard-successful-transactions');
+        if (successTxnsElement) successTxnsElement.textContent = String(stats.completed);
+
+        const successRateEl = document.getElementById('dashboard-success-rate');
+        if (successRateEl) successRateEl.textContent = `${stats.successRate}%`;
     },
 
     renderRecentTransactions() {
         const tbody = document.getElementById('dashboard-recent-transactions-tbody');
         if (!tbody) return;
+        this.clearNode(tbody);
 
-        const transactions = TransactionModule.getAllTransactions().slice(0, 6);
+        const transactions = TransactionModule.getRecentTransactions(6);
 
         if (transactions.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--secondary-text);">No transactions recorded yet.</td></tr>`;
+            const tr = this.el('tr');
+            const td = this.el('td', {
+                colspan: '7',
+                style: { textAlign: 'center', padding: '24px', color: 'var(--secondary-text)' }
+            }, 'No transactions recorded yet.');
+            tr.appendChild(td);
+            tbody.appendChild(tr);
             return;
         }
 
-        tbody.innerHTML = transactions.map(txn => {
-            const typeBadge = this.getTypeBadge(txn.type);
-            const statusBadge = this.getStatusBadge(txn.status);
-            const amountFormatted = this.formatSignedAmount(txn.type, txn.amount, txn.status);
-            const accountDisplay = this.formatAccountSummary(txn);
+        transactions.forEach(txn => {
+            const tr = this.el('tr');
 
-            return `
-                <tr>
-                    <td><span class="txn-id-code">${txn.id}</span></td>
-                    <td>${TransactionModule.formatDateTime(txn.timestamp)}</td>
-                    <td>${this.escapeHtml(txn.description)}</td>
-                    <td>${typeBadge}</td>
-                    <td>${amountFormatted}</td>
-                    <td><span style="font-family: var(--font-mono); font-size: 0.8rem; color: #555;">${accountDisplay}</span></td>
-                    <td>${statusBadge}</td>
-                </tr>
-            `;
-        }).join('');
-    },
+            const tdId = this.el('td');
+            tdId.appendChild(this.el('span', { className: 'txn-id-code' }, txn.id));
 
-    updateAccountsSectionBalances() {
-        const acc101 = TransactionModule.getAccount('ACC101');
-        const acc102 = TransactionModule.getAccount('ACC102');
+            const tdDate = this.el('td', {}, TransactionModule.formatDateTime(txn.timestamp));
+            const tdDesc = this.el('td', {}, txn.description);
 
-        const el101 = document.getElementById('account-acc101-balance');
-        if (el101 && acc101) {
-            el101.innerHTML = `${TransactionModule.formatINR(acc101.balance)} <span>Available</span>`;
-        }
+            const tdType = this.el('td');
+            tdType.appendChild(this.createTypeBadge(txn.type));
 
-        const el102 = document.getElementById('account-acc102-balance');
-        if (el102 && acc102) {
-            el102.innerHTML = `${TransactionModule.formatINR(acc102.balance)} <span>Available</span>`;
-        }
+            const tdAmt = this.el('td');
+            tdAmt.appendChild(this.createSignedAmountNode(txn.type, txn.amount, txn.status));
+
+            const tdAcc = this.el('td');
+            tdAcc.appendChild(this.el('span', {
+                style: { fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: '#555' }
+            }, this.formatAccountSummary(txn)));
+
+            const tdStatus = this.el('td');
+            tdStatus.appendChild(this.createStatusBadge(txn.status));
+
+            tr.appendChild(tdId);
+            tr.appendChild(tdDate);
+            tr.appendChild(tdDesc);
+            tr.appendChild(tdType);
+            tr.appendChild(tdAmt);
+            tr.appendChild(tdAcc);
+            tr.appendChild(tdStatus);
+            tbody.appendChild(tr);
+        });
     },
 
     /* ==========================================================================
-       STAGE 3: TRANSACTIONS TABLE WITH MANUAL SEARCH & MANUAL SORTS
+       TRANSACTIONS LEDGER WITH MANUAL SEARCH, MANUAL SORTS & REAL PAGINATION
        ========================================================================== */
 
     setupSearchAndFilters() {
@@ -579,29 +834,19 @@ const appUI = {
         const sortSelect = document.getElementById('txn-filter-sort');
         const clearBtn = document.getElementById('btn-clear-filters');
 
-        if (searchInput) {
-            searchInput.addEventListener('input', () => this.renderTransactionsTable());
-        }
+        const onFilterChange = () => {
+            this.currentPage = 1;
+            this.renderTransactionsTable();
+        };
 
-        if (typeSelect) {
-            typeSelect.addEventListener('change', () => this.renderTransactionsTable());
-        }
-
-        if (statusSelect) {
-            statusSelect.addEventListener('change', () => this.renderTransactionsTable());
-        }
-
-        if (sortSelect) {
-            sortSelect.addEventListener('change', () => this.renderTransactionsTable());
-        }
+        if (searchInput) searchInput.addEventListener('input', onFilterChange);
+        if (typeSelect) typeSelect.addEventListener('change', onFilterChange);
+        if (statusSelect) statusSelect.addEventListener('change', onFilterChange);
+        if (sortSelect) sortSelect.addEventListener('change', onFilterChange);
 
         if (clearBtn) {
             clearBtn.addEventListener('click', () => {
-                if (searchInput) searchInput.value = '';
-                if (typeSelect) typeSelect.value = 'all';
-                if (statusSelect) statusSelect.value = 'all';
-                if (sortSelect) sortSelect.value = 'date-desc';
-                this.renderTransactionsTable();
+                this.clearAllFilters();
                 this.showToast('Filters and sorting reset to default.', 'neutral');
             });
         }
@@ -611,6 +856,7 @@ const appUI = {
         const tbody = document.getElementById('full-transactions-tbody');
         const summarySpan = document.getElementById('txn-pagination-summary');
         if (!tbody) return;
+        this.clearNode(tbody);
 
         const searchInput = document.getElementById('txn-filter-search');
         const typeSelect = document.getElementById('txn-filter-type');
@@ -622,77 +868,321 @@ const appUI = {
         const statusFilter = statusSelect ? statusSelect.value : 'all';
         const sortBy = sortSelect ? sortSelect.value : 'date-desc';
 
-        // Apply manual Linear Search and manual Bubble/Selection/Date sorting
         const filtered = TransactionModule.filterTransactions(query, typeFilter, statusFilter, sortBy);
+        const totalAll = TransactionModule.getAllTransactions().length;
+        const totalPages = Math.max(1, Math.ceil(filtered.length / this.pageSize));
 
-        if (summarySpan) {
-            const totalCount = TransactionModule.getAllTransactions().length;
-            summarySpan.textContent = `Showing ${filtered.length} of ${totalCount} recorded transactions`;
+        if (this.currentPage > totalPages) {
+            this.currentPage = totalPages;
         }
 
-        if (filtered.length === 0) {
-            tbody.innerHTML = `
-                <tr>
-                    <td colspan="8">
-                        <div class="empty-table-state">
-                            <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="11" cy="11" r="8"></circle>
-                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                            </svg>
-                            <div class="empty-state-title">No transactions found</div>
-                            <div class="empty-state-desc">No recorded transactions match your current search, filter, or sorting criteria.</div>
-                            <button class="btn btn-outline" onclick="appUI.clearAllFilters()" style="padding: 6px 14px; font-size: 0.82rem;">
-                                Clear Filters &amp; Sorting
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-            `;
+        const startIdx = (this.currentPage - 1) * this.pageSize;
+        const endIdx = Math.min(filtered.length, startIdx + this.pageSize);
+        const pageSlice = filtered.slice(startIdx, endIdx);
+
+        if (summarySpan) {
+            if (filtered.length === 0) {
+                summarySpan.textContent = `Showing 0 of ${totalAll} recorded transactions`;
+            } else {
+                summarySpan.textContent = `Showing ${startIdx + 1}–${endIdx} of ${filtered.length} matching transactions (${totalAll} total)`;
+            }
+        }
+
+        this.renderPaginationControls(totalPages, filtered.length);
+
+        if (pageSlice.length === 0) {
+            const tr = this.el('tr');
+            const td = this.el('td', { colspan: '8' });
+            const emptyState = this.el('div', { className: 'empty-table-state' });
+            emptyState.appendChild(this.el('div', { className: 'empty-state-title' }, 'No transactions found'));
+            emptyState.appendChild(this.el('div', { className: 'empty-state-desc' },
+                'No recorded transactions match your current search, filter, or sorting criteria.'));
+            const clearBtn = this.el('button', {
+                className: 'btn btn-outline',
+                type: 'button',
+                'data-action': 'clear-filters',
+                style: { padding: '6px 14px', fontSize: '0.82rem' }
+            }, 'Clear Filters & Sorting');
+            emptyState.appendChild(clearBtn);
+            td.appendChild(emptyState);
+            tr.appendChild(td);
+            tbody.appendChild(tr);
             return;
         }
 
-        tbody.innerHTML = filtered.map(txn => {
-            const typeBadge = this.getTypeBadge(txn.type);
-            const statusBadge = this.getStatusBadge(txn.status);
-            const amountFormatted = this.formatSignedAmount(txn.type, txn.amount, txn.status);
-            const accountDisplay = this.formatAccountSummary(txn);
+        pageSlice.forEach(txn => {
+            const tr = this.el('tr');
 
-            return `
-                <tr>
-                    <td><span class="txn-id-code">${txn.id}</span></td>
-                    <td>${TransactionModule.formatDateTime(txn.timestamp)}</td>
-                    <td>${this.escapeHtml(txn.description)}</td>
-                    <td>${typeBadge}</td>
-                    <td>${amountFormatted}</td>
-                    <td><span style="font-family: var(--font-mono); font-size: 0.8rem; color: #555;">${accountDisplay}</span></td>
-                    <td>${statusBadge}</td>
-                    <td>
-                        <button class="btn-action-view" onclick="appUI.openTransactionDetail('${txn.id}')" title="View complete transaction breakdown">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                            <span>Details</span>
-                        </button>
-                    </td>
-                </tr>
-            `;
-        }).join('');
+            const tdId = this.el('td');
+            tdId.appendChild(this.el('span', { className: 'txn-id-code' }, txn.id));
+
+            const tdDate = this.el('td', {}, TransactionModule.formatDateTime(txn.timestamp));
+            const tdDesc = this.el('td', {}, txn.description);
+
+            const tdType = this.el('td');
+            tdType.appendChild(this.createTypeBadge(txn.type));
+
+            const tdAmt = this.el('td');
+            tdAmt.appendChild(this.createSignedAmountNode(txn.type, txn.amount, txn.status));
+
+            const tdAcc = this.el('td');
+            tdAcc.appendChild(this.el('span', {
+                style: { fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: '#555' }
+            }, this.formatAccountSummary(txn)));
+
+            const tdStatus = this.el('td');
+            tdStatus.appendChild(this.createStatusBadge(txn.status));
+
+            const tdAction = this.el('td');
+            const viewBtn = this.el('button', {
+                className: 'btn-action-view',
+                type: 'button',
+                title: 'View complete transaction breakdown',
+                'data-action': 'view-txn',
+                'data-txn-id': txn.id
+            }, 'Details');
+            tdAction.appendChild(viewBtn);
+
+            tr.appendChild(tdId);
+            tr.appendChild(tdDate);
+            tr.appendChild(tdDesc);
+            tr.appendChild(tdType);
+            tr.appendChild(tdAmt);
+            tr.appendChild(tdAcc);
+            tr.appendChild(tdStatus);
+            tr.appendChild(tdAction);
+            tbody.appendChild(tr);
+        });
+    },
+
+    renderPaginationControls(totalPages, totalItems) {
+        const container = document.getElementById('txn-pagination-controls');
+        if (!container) return;
+        this.clearNode(container);
+
+        if (totalItems === 0 || totalPages <= 1) return;
+
+        // Previous button
+        const prevBtn = this.el('button', {
+            className: 'page-btn',
+            type: 'button',
+            'data-page': String(Math.max(1, this.currentPage - 1)),
+            disabled: this.currentPage === 1,
+            'aria-label': 'Previous page'
+        }, '\u2039');
+        container.appendChild(prevBtn);
+
+        // Compute compact window of page numbers
+        const maxButtons = 5;
+        let startPage = Math.max(1, this.currentPage - Math.floor(maxButtons / 2));
+        let endPage = Math.min(totalPages, startPage + maxButtons - 1);
+        if (endPage - startPage + 1 < maxButtons) {
+            startPage = Math.max(1, endPage - maxButtons + 1);
+        }
+
+        for (let p = startPage; p <= endPage; p++) {
+            const btn = this.el('button', {
+                className: `page-btn ${p === this.currentPage ? 'active' : ''}`,
+                type: 'button',
+                'data-page': String(p),
+                'aria-label': `Page ${p}`
+            }, String(p));
+            if (p === this.currentPage) {
+                btn.setAttribute('aria-current', 'page');
+            }
+            container.appendChild(btn);
+        }
+
+        // Next button
+        const nextBtn = this.el('button', {
+            className: 'page-btn',
+            type: 'button',
+            'data-page': String(Math.min(totalPages, this.currentPage + 1)),
+            disabled: this.currentPage === totalPages,
+            'aria-label': 'Next page'
+        }, '\u203A');
+        container.appendChild(nextBtn);
     },
 
     clearAllFilters() {
+        const globalSearch = document.getElementById('header-global-search');
         const searchInput = document.getElementById('txn-filter-search');
         const typeSelect = document.getElementById('txn-filter-type');
         const statusSelect = document.getElementById('txn-filter-status');
         const sortSelect = document.getElementById('txn-filter-sort');
 
+        if (globalSearch) globalSearch.value = '';
         if (searchInput) searchInput.value = '';
         if (typeSelect) typeSelect.value = 'all';
         if (statusSelect) statusSelect.value = 'all';
         if (sortSelect) sortSelect.value = 'date-desc';
 
+        this.currentPage = 1;
         this.renderTransactionsTable();
     },
 
     /* ==========================================================================
-       TRANSACTION DETAILS MODAL
+       ACCOUNTS PORTFOLIO & REGISTER NEW ACCOUNT MODAL
+       ========================================================================== */
+
+    renderAccountsSection() {
+        const grid = document.getElementById('accounts-grid-container');
+        const telemetryEl = document.getElementById('accounts-hashmap-telemetry');
+
+        if (telemetryEl && typeof AccountsModule !== 'undefined') {
+            const stats = AccountsModule.getHashMapStats();
+            telemetryEl.textContent = `${stats.entries} accounts / ${stats.bucketCount} buckets (load ${stats.loadFactor})`;
+        }
+
+        if (!grid || typeof AccountsModule === 'undefined') return;
+        this.clearNode(grid);
+
+        const accountsList = AccountsModule.getAccountsList();
+
+        accountsList.forEach(acc => {
+            const card = this.el('div', { className: 'account-manage-card' });
+            const topWrap = this.el('div');
+
+            const topBar = this.el('div', { className: 'account-manage-top' });
+            const typeBadgeClass = acc.isExternal
+                ? 'account-type-badge external'
+                : 'account-type-badge';
+            const typeBadge = this.el('span', { className: typeBadgeClass },
+                acc.isPrimary ? 'Primary Savings' : (acc.isExternal ? 'External Beneficiary' : acc.type));
+            if (acc.type === 'Current Account' && !acc.isExternal) {
+                typeBadge.style.background = '#E0E7FF';
+                typeBadge.style.color = '#4338CA';
+            }
+
+            topBar.appendChild(typeBadge);
+            topBar.appendChild(this.el('span', { className: 'badge badge-success' }, acc.status || 'Active'));
+
+            const accNum = this.el('div', { className: 'account-num-display' }, `${acc.accountNumber} (${acc.id})`);
+
+            const balDiv = this.el('div', {
+                className: 'account-balance-large',
+                id: `account-${acc.id.toLowerCase()}-balance`
+            });
+            balDiv.appendChild(document.createTextNode(`${TransactionModule.formatINR(acc.balance)} `));
+            balDiv.appendChild(this.el('span', {}, 'Available'));
+
+            // Live daily outbound quota usage
+            const dailyUsed = TransactionModule.getAccountDailyUsage(acc.id);
+            const limit = acc.dailyLimit || 100000;
+            const pct = Math.min(100, Math.round((dailyUsed / limit) * 100));
+
+            const limitsBox = this.el('div', { className: 'account-limits-box' });
+            const limitRow = this.el('div', { className: 'limit-row' });
+            limitRow.appendChild(this.el('span', {}, "Today's Outbound Usage"));
+            limitRow.appendChild(this.el('strong', {}, `${TransactionModule.formatINR(dailyUsed)} / ${TransactionModule.formatINR(limit)}`));
+
+            const barBg = this.el('div', { className: 'progress-bar-bg' });
+            barBg.appendChild(this.el('div', { className: 'progress-bar-fill', style: { width: `${pct}%` } }));
+
+            limitsBox.appendChild(limitRow);
+            limitsBox.appendChild(barBg);
+
+            topWrap.appendChild(topBar);
+            topWrap.appendChild(accNum);
+            topWrap.appendChild(balDiv);
+            topWrap.appendChild(limitsBox);
+
+            const details = this.el('div', { className: 'account-detail-rows', style: { marginTop: '10px' } });
+
+            const holderItem = this.el('div', { className: 'detail-row-item' });
+            holderItem.appendChild(this.el('div', { className: 'label' }, 'Account Holder'));
+            holderItem.appendChild(this.el('div', { className: 'val' }, acc.name));
+
+            const ifscItem = this.el('div', { className: 'detail-row-item' });
+            ifscItem.appendChild(this.el('div', { className: 'label' }, 'Branch & IFSC'));
+            ifscItem.appendChild(this.el('div', { className: 'val' }, `${acc.ifsc} • ${acc.branch}`));
+
+            details.appendChild(holderItem);
+            details.appendChild(ifscItem);
+
+            card.appendChild(topWrap);
+            card.appendChild(details);
+            grid.appendChild(card);
+        });
+    },
+
+    setupLinkAccountModal() {
+        const modal = document.getElementById('link-account-modal');
+        const openBtn = document.getElementById('btn-open-link-account-modal');
+        const closeBtn = document.getElementById('link-modal-close-btn');
+        const cancelBtn = document.getElementById('link-modal-cancel-btn');
+        const form = document.getElementById('form-link-account');
+
+        if (!modal) return;
+
+        const openModal = () => modal.classList.add('active');
+        const closeModal = () => modal.classList.remove('active');
+
+        if (openBtn) openBtn.addEventListener('click', openModal);
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
+        if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modal.classList.contains('active')) {
+                closeModal();
+            }
+        });
+
+        if (form) {
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const idVal = document.getElementById('new-acc-id').value.trim().toUpperCase();
+                const nameVal = document.getElementById('new-acc-name').value.trim();
+                const typeVal = document.getElementById('new-acc-type').value;
+                const balVal = parseFloat(document.getElementById('new-acc-balance').value);
+                const ifscVal = document.getElementById('new-acc-ifsc').value.trim().toUpperCase() || 'OBSD0001040';
+                const branchVal = document.getElementById('new-acc-branch').value.trim() || 'OBSIDIAN Digital Branch';
+                const isExternal = document.getElementById('new-acc-external').checked;
+
+                if (!idVal || !/^[A-Z0-9_-]{3,20}$/.test(idVal)) {
+                    this.showToast('Account ID must be 3–20 alphanumeric characters (e.g. ACC104).', 'warning');
+                    return;
+                }
+                if (!nameVal) {
+                    this.showToast('Account holder name is required.', 'warning');
+                    return;
+                }
+                if (!Number.isFinite(balVal) || balVal < 0) {
+                    this.showToast('Opening balance must be zero or a positive number.', 'warning');
+                    return;
+                }
+
+                const res = AccountsModule.registerAccount({
+                    id: idVal,
+                    name: nameVal,
+                    type: typeVal,
+                    balance: balVal,
+                    ifsc: ifscVal,
+                    branch: branchVal,
+                    isExternal: isExternal
+                });
+
+                if (res.success) {
+                    this.showToast(res.message, 'success');
+                    form.reset();
+                    document.getElementById('new-acc-balance').value = '10000';
+                    document.getElementById('new-acc-ifsc').value = 'OBSD0001040';
+                    document.getElementById('new-acc-branch').value = 'Bengaluru Tech Park';
+                    closeModal();
+                    this.refreshUI();
+                } else {
+                    this.showToast(res.message, 'danger');
+                }
+            });
+        }
+    },
+
+    /* ==========================================================================
+       TRANSACTION DETAILS MODAL (Safe DOM Construction)
        ========================================================================== */
 
     setupModalControls() {
@@ -728,84 +1218,82 @@ const appUI = {
         const modal = document.getElementById('transaction-detail-modal');
         const content = document.getElementById('modal-body-content');
         if (!modal || !content) return;
+        this.clearNode(content);
 
         const isPositive = txn.type === 'DEPOSIT';
-        const signPrefix = isPositive ? '+' : '-';
-        const amountClass = isPositive ? 'positive' : 'negative';
-        const formattedAmount = `${signPrefix}${TransactionModule.formatINR(txn.amount)}`;
-
-        const typeBadge = this.getTypeBadge(txn.type);
-        const statusBadge = this.getStatusBadge(txn.status);
+        const formattedAmount = `${isPositive ? '+' : '-'}${TransactionModule.formatINR(txn.amount)}`;
 
         const accounts = TransactionModule.getAccounts();
-        const fromAccountName = txn.fromAccount && accounts[txn.fromAccount] 
-            ? `${accounts[txn.fromAccount].name} (${txn.fromAccount})` 
+        const fromAccountName = txn.fromAccount && accounts[txn.fromAccount]
+            ? `${accounts[txn.fromAccount].name} (${txn.fromAccount})`
             : (txn.fromAccount || 'N/A (External Deposit)');
 
-        const toAccountName = txn.toAccount && accounts[txn.toAccount] 
-            ? `${accounts[txn.toAccount].name} (${txn.toAccount})` 
+        const toAccountName = txn.toAccount && accounts[txn.toAccount]
+            ? `${accounts[txn.toAccount].name} (${txn.toAccount})`
             : (txn.toAccount || 'N/A (Cash / Counter)');
 
-        content.innerHTML = `
-            <div class="modal-amount-highlight">
-                <div style="font-size: 0.8rem; color: var(--secondary-text); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">
-                    Transacted Amount
-                </div>
-                <div class="modal-amount-val ${amountClass}">
-                    ${formattedAmount}
-                </div>
-                <div style="margin-top: 8px; display: flex; justify-content: center; gap: 8px;">
-                    ${typeBadge}
-                    ${statusBadge}
-                </div>
-            </div>
+        // Highlight block
+        const highlight = this.el('div', { className: 'modal-amount-highlight' });
+        highlight.appendChild(this.el('div', {
+            style: { fontSize: '0.8rem', color: 'var(--secondary-text)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }
+        }, 'Transacted Amount'));
+        highlight.appendChild(this.el('div', {
+            className: `modal-amount-val ${isPositive ? 'positive' : 'negative'}`
+        }, formattedAmount));
 
-            <div class="modal-grid">
-                <div class="modal-detail-item">
-                    <div class="lbl">Transaction ID</div>
-                    <div class="val" style="font-family: var(--font-mono); color: var(--primary-orange);">${txn.id}</div>
-                </div>
-                <div class="modal-detail-item">
-                    <div class="lbl">Date & Time</div>
-                    <div class="val">${TransactionModule.formatDateTime(txn.timestamp)}</div>
-                </div>
-                <div class="modal-detail-item">
-                    <div class="lbl">Sender Account</div>
-                    <div class="val">${this.escapeHtml(fromAccountName)}</div>
-                </div>
-                <div class="modal-detail-item">
-                    <div class="lbl">Receiver Account</div>
-                    <div class="val">${this.escapeHtml(toAccountName)}</div>
-                </div>
-                <div class="modal-detail-item" style="grid-column: span 2;">
-                    <div class="lbl">Description / Remarks</div>
-                    <div class="val">${this.escapeHtml(txn.description)}</div>
-                </div>
-                <div class="modal-detail-item" style="grid-column: span 2;">
-                    <div class="lbl">ISO Timestamp</div>
-                    <div class="val" style="font-family: var(--font-mono); font-size: 0.78rem; color: #666;">${txn.timestamp}</div>
-                </div>
-            </div>
+        const badgesRow = this.el('div', { style: { marginTop: '8px', display: 'flex', justifyContent: 'center', gap: '8px' } });
+        badgesRow.appendChild(this.createTypeBadge(txn.type));
+        badgesRow.appendChild(this.createStatusBadge(txn.status));
+        highlight.appendChild(badgesRow);
+        content.appendChild(highlight);
 
-            <div class="modal-meta-box">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="8"></line></svg>
-                <div>
-                    <strong>Audit Status &amp; Reversibility:</strong>
-                    ${txn.status === 'REVERSED' 
-                        ? `<span style="color: #7E22CE; font-weight: 700;"> This transaction was REVERSED via Stack LIFO undo at ${TransactionModule.formatDateTime(txn.reversedAt || txn.timestamp)}.</span>`
-                        : (txn.isFraud 
-                            ? `<span style="color: var(--danger);"> Flagged by security: ${txn.fraudReasons.join(', ')}</span>`
-                            : ' Valid active ledger entry. Stored in Array and eligible for Stack Undo if top-of-stack.')
-                    }
-                </div>
-            </div>
-        `;
+        // Details grid
+        const grid = this.el('div', { className: 'modal-grid' });
+        const addDetail = (label, value, extraStyle = {}, spanTwo = false) => {
+            const item = this.el('div', {
+                className: 'modal-detail-item',
+                style: spanTwo ? { gridColumn: 'span 2' } : {}
+            });
+            item.appendChild(this.el('div', { className: 'lbl' }, label));
+            item.appendChild(this.el('div', { className: 'val', style: extraStyle }, value));
+            grid.appendChild(item);
+        };
+
+        addDetail('Transaction ID', txn.id, { fontFamily: 'var(--font-mono)', color: 'var(--primary-orange)' });
+        addDetail('Date & Time', TransactionModule.formatDateTime(txn.timestamp));
+        addDetail('Sender Account', fromAccountName);
+        addDetail('Receiver Account', toAccountName);
+        addDetail('Description / Remarks', txn.description, {}, true);
+        addDetail('ISO Timestamp', txn.timestamp, { fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: '#666' }, true);
+        content.appendChild(grid);
+
+        // Audit status box
+        const metaBox = this.el('div', { className: 'modal-meta-box' });
+        const metaBody = this.el('div');
+        metaBody.appendChild(this.el('strong', {}, 'Audit Status & Reversibility: '));
+
+        if (txn.status === 'REVERSED') {
+            metaBody.appendChild(this.el('span', { style: { color: '#7E22CE', fontWeight: '700' } },
+                `Reversed via Stack LIFO undo at ${TransactionModule.formatDateTime(txn.reversedAt || txn.timestamp)}.`));
+        } else if (txn.isFraud) {
+            metaBody.appendChild(this.el('span', { style: { color: 'var(--danger)', fontWeight: '600' } },
+                `Flagged by fraud engine: ${(txn.fraudReasons || []).join('; ') || 'Security policy triggered'}. Not eligible for Undo.`));
+        } else if (txn.isHistorical) {
+            metaBody.appendChild(this.el('span', {},
+                'Historical sample ledger entry stored in Array and Linked List audit trail (read-only historical record).'));
+        } else {
+            metaBody.appendChild(this.el('span', {},
+                'Active session ledger entry. Stored in Array and Linked List; eligible for LIFO Undo when at top of Stack.'));
+        }
+
+        metaBox.appendChild(metaBody);
+        content.appendChild(metaBox);
 
         modal.classList.add('active');
     },
 
     /* ==========================================================================
-       STAGE 4: FRAUD ALERTS, BLACKLIST SET & DATA STRUCTURES MATRIX
+       FRAUD ALERTS, BLACKLIST SET & LIVE DATA STRUCTURES MATRIX
        ========================================================================== */
 
     setupBlacklistControls() {
@@ -814,16 +1302,15 @@ const appUI = {
         const resetBtn = document.getElementById('btn-reset-blacklist');
 
         if (addBtn && input) {
-            addBtn.addEventListener('click', () => {
+            const handleAdd = () => {
                 this.addBlacklistEntry(input.value);
                 input.value = '';
-            });
-
+            };
+            addBtn.addEventListener('click', handleAdd);
             input.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') {
                     e.preventDefault();
-                    this.addBlacklistEntry(input.value);
-                    input.value = '';
+                    handleAdd();
                 }
             });
         }
@@ -833,7 +1320,7 @@ const appUI = {
                 if (typeof BlacklistManager !== 'undefined') {
                     BlacklistManager.resetDefaults();
                     this.refreshUI();
-                    this.showToast('Blacklist Set restored to default high-risk entities.', 'success');
+                    this.showToast('AML Blacklist Set restored to default high-risk entries.', 'success');
                 }
             });
         }
@@ -847,7 +1334,9 @@ const appUI = {
         if (typeof BlacklistManager !== 'undefined') {
             const res = BlacklistManager.add(accountNo.trim());
             this.refreshUI();
-            if (res.added) {
+            if (!res.success) {
+                this.showToast(res.message, 'danger');
+            } else if (res.added) {
                 this.showToast(res.message, 'danger');
             } else {
                 this.showToast(res.message, 'warning');
@@ -859,8 +1348,8 @@ const appUI = {
         if (typeof BlacklistManager !== 'undefined') {
             const res = BlacklistManager.remove(accountNo);
             this.refreshUI();
-            if (res.success) {
-                this.showToast(`Removed "${accountNo}" from blacklist Set.`, 'neutral');
+            if (res && res.success) {
+                this.showToast(res.message, 'neutral');
             }
         }
     },
@@ -869,132 +1358,168 @@ const appUI = {
         const container = document.getElementById('blacklist-chips-container');
         const badge = document.getElementById('blacklist-set-size-badge');
         if (!container || typeof BlacklistManager === 'undefined') return;
+        this.clearNode(container);
 
         const entries = BlacklistManager.getAll();
         if (badge) {
-            badge.textContent = `Set Size: ${entries.length} Unique Entries`;
+            badge.textContent = `Set Size: ${entries.length} Unique ${entries.length === 1 ? 'Entry' : 'Entries'}`;
         }
 
         if (entries.length === 0) {
-            container.innerHTML = `<span style="font-size: 0.8rem; color: #888;">No entities currently in AML blacklist Set.</span>`;
+            container.appendChild(this.el('span', { style: { fontSize: '0.8rem', color: '#888' } },
+                'No entities currently in AML blacklist Set.'));
             return;
         }
 
-        container.innerHTML = entries.map(item => `
-            <div class="blacklist-chip">
-                <span>${this.escapeHtml(item)}</span>
-                <button type="button" class="blacklist-chip-del" onclick="appUI.removeBlacklistEntry('${this.escapeHtml(item)}')" title="Remove from Set">&times;</button>
-            </div>
-        `).join('');
+        entries.forEach(item => {
+            const chip = this.el('div', { className: 'blacklist-chip' });
+            chip.appendChild(this.el('span', {}, item));
+            const delBtn = this.el('button', {
+                type: 'button',
+                className: 'blacklist-chip-del',
+                'data-blacklist-remove': item,
+                title: `Remove ${item} from Set`,
+                'aria-label': `Remove ${item} from blacklist`
+            }, '\u00D7');
+            chip.appendChild(delBtn);
+            container.appendChild(chip);
+        });
     },
 
     updateAlertMetrics() {
         if (typeof AlertManager === 'undefined') return;
         const counts = AlertManager.getAlertCounts();
 
-        // Dashboard stat card
+        const sidebarBadge = document.getElementById('sidebar-alert-badge');
+        if (sidebarBadge) {
+            sidebarBadge.textContent = String(counts.unresolved);
+            sidebarBadge.style.display = counts.unresolved > 0 ? 'inline-block' : 'none';
+        }
+
         const statCount = document.getElementById('dashboard-fraud-alerts-count');
+        const statStatus = document.getElementById('dashboard-fraud-alerts-status');
         const statSubtext = document.getElementById('dashboard-fraud-alerts-subtext');
-        if (statCount) statCount.textContent = counts.unresolved;
-        if (statSubtext) statSubtext.textContent = `${counts.critical} critical alert${counts.critical === 1 ? '' : 's'}`;
+        if (statCount) statCount.textContent = String(counts.unresolved);
+        if (statStatus) {
+            statStatus.textContent = counts.unresolved > 0 ? 'Requires Review' : 'All Clear';
+            statStatus.className = `stat-trend ${counts.unresolved > 0 ? 'danger' : 'positive'}`;
+        }
+        if (statSubtext) {
+            statSubtext.textContent = `${counts.critical} critical alert${counts.critical === 1 ? '' : 's'}`;
+        }
 
-        // Dashboard preview card badge
         const prevBadge = document.getElementById('dashboard-preview-alerts-badge');
-        if (prevBadge) prevBadge.textContent = `${counts.unresolved} Unresolved`;
+        if (prevBadge) {
+            prevBadge.textContent = `${counts.unresolved} Unresolved`;
+            prevBadge.className = `badge ${counts.unresolved > 0 ? 'badge-danger' : 'badge-success'}`;
+        }
 
-        // Header notification bell badge
         const headerBadge = document.getElementById('header-alert-badge');
         if (headerBadge) {
-            headerBadge.textContent = counts.unresolved;
+            headerBadge.textContent = String(counts.unresolved);
             headerBadge.style.display = counts.unresolved > 0 ? 'inline-flex' : 'none';
         }
 
-        // Header dropdown badge
         const dropBadge = document.getElementById('header-dropdown-badge');
         if (dropBadge) {
-            dropBadge.textContent = `${counts.unresolved} New`;
+            dropBadge.textContent = `${counts.unresolved} Unresolved`;
         }
 
-        // Section 4 summary counters
         const elCrit = document.getElementById('alert-count-critical');
         const elHigh = document.getElementById('alert-count-high');
         const elMed = document.getElementById('alert-count-medium');
         const elRes = document.getElementById('alert-count-resolved');
 
-        if (elCrit) elCrit.textContent = counts.critical;
-        if (elHigh) elHigh.textContent = counts.high;
-        if (elMed) elMed.textContent = counts.medium;
-        if (elRes) elRes.textContent = counts.resolved;
+        if (elCrit) elCrit.textContent = String(counts.critical);
+        if (elHigh) elHigh.textContent = String(counts.high);
+        if (elMed) elMed.textContent = String(counts.medium);
+        if (elRes) elRes.textContent = String(counts.resolved);
     },
 
     renderFraudAlerts() {
         const container = document.getElementById('fraud-alerts-container');
         if (!container || typeof AlertManager === 'undefined') return;
+        this.clearNode(container);
 
         const alerts = AlertManager.getAllAlerts();
         if (alerts.length === 0) {
-            container.innerHTML = `
-                <div class="empty-table-state" style="padding: 40px; background: #fff; border-radius: var(--radius-lg); border: 1px solid var(--border-color);">
-                    <div class="empty-state-title">No Active Alerts</div>
-                    <div class="empty-state-desc">All flagged transaction events have been resolved or dismissed. Real-time surveillance is active.</div>
-                </div>
-            `;
+            const empty = this.el('div', {
+                className: 'empty-table-state',
+                style: { padding: '40px', background: '#fff', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-color)' }
+            });
+            empty.appendChild(this.el('div', { className: 'empty-state-title' }, 'No Security Alerts Logged'));
+            empty.appendChild(this.el('div', { className: 'empty-state-desc' },
+                'All flagged transaction alerts have been resolved or dismissed. Real-time fraud monitoring remains active.'));
+            container.appendChild(empty);
             return;
         }
 
-        container.innerHTML = alerts.map(alert => {
-            const sev = (alert.severity || 'HIGH').toLowerCase();
+        alerts.forEach(alert => {
+            const sev = String(alert.severity || 'HIGH').toLowerCase();
             const isResolved = alert.status === 'RESOLVED';
-            const sevPill = isResolved 
-                ? `<span class="severity-pill resolved">Resolved</span>`
-                : `<span class="severity-pill ${sev}">${alert.severity}</span>`;
 
-            const actionButtons = isResolved
-                ? `
-                    <span class="badge badge-success" style="padding: 6px 12px;">Verified &amp; Resolved</span>
-                    <button class="btn btn-outline" onclick="appUI.dismissFraudAlert('${alert.id}')" style="margin-left: 8px;">Dismiss Record</button>
-                `
-                : `
-                    <button class="btn btn-outline" onclick="appUI.dismissFraudAlert('${alert.id}')">Dismiss Alert</button>
-                    <button class="btn btn-primary" onclick="appUI.resolveFraudAlert('${alert.id}')">Mark Resolved</button>
-                `;
+            const card = this.el('div', {
+                className: `alert-full-card severity-${sev}${isResolved ? ' resolved-card' : ''}`
+            });
 
-            return `
-                <div class="alert-full-card severity-${sev} ${isResolved ? 'resolved-card' : ''}">
-                    <div class="alert-card-top">
-                        <div class="alert-card-headline">
-                            ${sevPill}
-                            <h3>${this.escapeHtml(alert.title)}</h3>
-                        </div>
-                        <span class="alert-rule-tag">Rule ID: ${this.escapeHtml(alert.ruleId)}</span>
-                    </div>
-                    <div class="alert-card-body">
-                        ${this.escapeHtml(alert.description)}
-                    </div>
-                    <div class="alert-card-details">
-                        <div class="alert-detail-item">
-                            <div class="lbl">Trigger Txn ID</div>
-                            <div class="val" style="font-family: var(--font-mono); color: var(--primary-orange);">${this.escapeHtml(alert.triggerTxnId)}</div>
-                        </div>
-                        <div class="alert-detail-item">
-                            <div class="lbl">Flagged Entity / Window</div>
-                            <div class="val">${this.escapeHtml(alert.flaggedEntity)}</div>
-                        </div>
-                        <div class="alert-detail-item">
-                            <div class="lbl">Anomaly Score</div>
-                            <div class="val" style="font-weight: 700; color: ${sev === 'critical' ? 'var(--danger)' : '#EA580C'};">${this.escapeHtml(alert.anomalyScore)}</div>
-                        </div>
-                        <div class="alert-detail-item">
-                            <div class="lbl">Logged Timestamp</div>
-                            <div class="val">${TransactionModule.formatDateTime(alert.timestamp)}</div>
-                        </div>
-                    </div>
-                    <div class="alert-card-actions">
-                        ${actionButtons}
-                    </div>
-                </div>
-            `;
-        }).join('');
+            // Top row
+            const top = this.el('div', { className: 'alert-card-top' });
+            const headline = this.el('div', { className: 'alert-card-headline' });
+            headline.appendChild(this.el('span', {
+                className: `severity-pill ${isResolved ? 'resolved' : sev}`
+            }, isResolved ? 'Resolved' : alert.severity));
+            headline.appendChild(this.el('h3', {}, alert.title));
+            top.appendChild(headline);
+            top.appendChild(this.el('span', { className: 'alert-rule-tag' }, `Rule ID: ${alert.ruleId}`));
+            card.appendChild(top);
+
+            // Body
+            card.appendChild(this.el('div', { className: 'alert-card-body' }, alert.description));
+
+            // Details grid
+            const details = this.el('div', { className: 'alert-card-details' });
+            const addItem = (lbl, val, style = {}) => {
+                const d = this.el('div', { className: 'alert-detail-item' });
+                d.appendChild(this.el('div', { className: 'lbl' }, lbl));
+                d.appendChild(this.el('div', { className: 'val', style }, val));
+                details.appendChild(d);
+            };
+
+            addItem('Trigger Txn ID', alert.triggerTxnId, { fontFamily: 'var(--font-mono)', color: 'var(--primary-orange)' });
+            addItem('Flagged Entity / Window', alert.flaggedEntity);
+            addItem('Anomaly Score', alert.anomalyScore, { fontWeight: '700', color: sev === 'critical' ? 'var(--danger)' : '#EA580C' });
+            addItem('Logged Timestamp', TransactionModule.formatDateTime(alert.timestamp));
+            card.appendChild(details);
+
+            // Actions
+            const actions = this.el('div', { className: 'alert-card-actions' });
+            if (isResolved) {
+                actions.appendChild(this.el('span', {
+                    className: 'badge badge-success',
+                    style: { padding: '6px 12px' }
+                }, 'Verified & Resolved'));
+                actions.appendChild(this.el('button', {
+                    className: 'btn btn-outline',
+                    type: 'button',
+                    'data-alert-dismiss': alert.id,
+                    style: { marginLeft: '8px' }
+                }, 'Dismiss Record'));
+            } else {
+                actions.appendChild(this.el('button', {
+                    className: 'btn btn-outline',
+                    type: 'button',
+                    'data-alert-dismiss': alert.id
+                }, 'Dismiss Alert'));
+                actions.appendChild(this.el('button', {
+                    className: 'btn btn-primary',
+                    type: 'button',
+                    'data-alert-resolve': alert.id
+                }, 'Mark Resolved'));
+            }
+            card.appendChild(actions);
+
+            container.appendChild(card);
+        });
     },
 
     resolveFraudAlert(alertId) {
@@ -1011,7 +1536,7 @@ const appUI = {
         if (typeof AlertManager !== 'undefined') {
             const success = AlertManager.dismissAlert(alertId);
             if (success) {
-                this.showToast(`Alert ${alertId} dismissed from security registry.`, 'neutral');
+                this.showToast(`Alert ${alertId} removed from alert registry.`, 'neutral');
                 this.refreshUI();
             }
         }
@@ -1020,88 +1545,93 @@ const appUI = {
     renderDashboardAlertsPreview() {
         const container = document.getElementById('dashboard-alert-preview-list');
         if (!container || typeof AlertManager === 'undefined') return;
+        this.clearNode(container);
 
         const unresolved = AlertManager.getUnresolvedAlerts().slice(0, 3);
         if (unresolved.length === 0) {
-            container.innerHTML = `
-                <div style="padding: 24px; text-align: center; color: var(--secondary-text); font-size: 0.85rem;">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2" style="margin-bottom: 8px;">
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                    </svg>
-                    <div><strong>All security alerts resolved</strong></div>
-                    <div style="font-size: 0.75rem; color: #888; margin-top: 4px;">Zero active threat anomalies detected.</div>
-                </div>
-            `;
+            const empty = this.el('div', {
+                style: { padding: '24px', textAlign: 'center', color: 'var(--secondary-text)', fontSize: '0.85rem' }
+            });
+            const heading = this.el('div');
+            heading.appendChild(this.el('strong', {}, 'All security alerts resolved'));
+            empty.appendChild(heading);
+            empty.appendChild(this.el('div', {
+                style: { fontSize: '0.75rem', color: '#888', marginTop: '4px' }
+            }, 'Zero active threat anomalies require review.'));
+            container.appendChild(empty);
             return;
         }
 
-        container.innerHTML = unresolved.map(alert => {
-            const sev = (alert.severity || 'HIGH').toLowerCase();
-            return `
-                <div class="alert-preview-item severity-${sev}">
-                    <div class="alert-item-header">
-                        <span class="alert-item-title">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                            ${this.escapeHtml(alert.title)}
-                        </span>
-                        <span class="severity-pill ${sev}">${alert.severity}</span>
-                    </div>
-                    <p class="alert-item-desc">${this.escapeHtml(alert.description)}</p>
-                    <div class="alert-item-meta">
-                        <span>Trigger: ${this.escapeHtml(alert.ruleId)}</span>
-                        <span>${TransactionModule.formatDateTime(alert.timestamp)}</span>
-                    </div>
-                </div>
-            `;
-        }).join('');
+        unresolved.forEach(alert => {
+            const sev = String(alert.severity || 'HIGH').toLowerCase();
+            const item = this.el('div', { className: `alert-preview-item severity-${sev}` });
+
+            const header = this.el('div', { className: 'alert-item-header' });
+            header.appendChild(this.el('span', { className: 'alert-item-title' }, alert.title));
+            header.appendChild(this.el('span', { className: `severity-pill ${sev}` }, alert.severity));
+
+            const desc = this.el('p', { className: 'alert-item-desc' }, alert.description);
+
+            const meta = this.el('div', { className: 'alert-item-meta' });
+            meta.appendChild(this.el('span', {}, `Trigger: ${alert.ruleId}`));
+            meta.appendChild(this.el('span', {}, TransactionModule.formatDateTime(alert.timestamp)));
+
+            item.appendChild(header);
+            item.appendChild(desc);
+            item.appendChild(meta);
+            container.appendChild(item);
+        });
     },
 
     renderHeaderNotifications() {
         const container = document.getElementById('header-notifications-list');
         const viewAllLink = document.getElementById('header-view-alerts-link');
         if (!container || typeof AlertManager === 'undefined') return;
+        this.clearNode(container);
 
         const unresolved = AlertManager.getUnresolvedAlerts();
         if (viewAllLink) {
-            viewAllLink.textContent = `View all ${unresolved.length} fraud alert${unresolved.length === 1 ? '' : 's'} →`;
+            viewAllLink.textContent = `View all ${unresolved.length} unresolved alert${unresolved.length === 1 ? '' : 's'} \u2192`;
         }
 
         if (unresolved.length === 0) {
-            container.innerHTML = `
-                <div style="padding: 16px; text-align: center; color: var(--secondary-text); font-size: 0.8rem;">
-                    No new security notifications.
-                </div>
-            `;
+            container.appendChild(this.el('div', {
+                style: { padding: '16px', textAlign: 'center', color: 'var(--secondary-text)', fontSize: '0.8rem' }
+            }, 'No unresolved security notifications.'));
             return;
         }
 
-        container.innerHTML = unresolved.slice(0, 3).map(alert => `
-            <div class="notification-item" onclick="appUI.switchSection('fraud-alerts')" style="cursor: pointer;">
-                <div class="notification-icon-indicator" style="background: ${alert.severity === 'CRITICAL' ? 'var(--danger)' : '#EA580C'};"></div>
-                <div>
-                    <h4>${this.escapeHtml(alert.title)}</h4>
-                    <p>${this.escapeHtml(alert.description)}</p>
-                </div>
-            </div>
-        `).join('');
+        unresolved.slice(0, 3).forEach(alert => {
+            const item = this.el('div', {
+                className: 'notification-item',
+                'data-goto-alerts': 'true',
+                style: { cursor: 'pointer' }
+            });
+            item.appendChild(this.el('div', {
+                className: 'notification-icon-indicator',
+                style: { background: alert.severity === 'CRITICAL' ? 'var(--danger)' : '#EA580C' }
+            }));
+            const body = this.el('div');
+            body.appendChild(this.el('h4', {}, alert.title));
+            body.appendChild(this.el('p', {}, alert.description));
+            item.appendChild(body);
+            container.appendChild(item);
+        });
     },
 
     updateDataStructuresMatrix() {
         const totalTxns = TransactionModule.getAllTransactions().length;
         const stackSize = TransactionModule.getUndoStack() ? TransactionModule.getUndoStack().size() : 0;
-        const queueSize = (typeof TransactionProcessor !== 'undefined' && TransactionProcessor.getQueue()) 
-            ? TransactionProcessor.getQueue().size() 
-            : 0;
-        const hashMapBuckets = (typeof AccountsModule !== 'undefined' && AccountsModule.getHashMap()) 
-            ? AccountsModule.getHashMap().size() 
-            : 2;
-        const linkedListNodes = (typeof TransactionProcessor !== 'undefined' && TransactionProcessor.getAuditLedger()) 
-            ? TransactionProcessor.getAuditLedger().size() 
+        const queueStats = typeof TransactionProcessor !== 'undefined'
+            ? TransactionProcessor.getQueueStats()
+            : { pending: 0, processedCount: 0 };
+        const hashStats = typeof AccountsModule !== 'undefined'
+            ? AccountsModule.getHashMapStats()
+            : { entries: 0, bucketCount: 32 };
+        const linkedListNodes = (typeof TransactionProcessor !== 'undefined' && TransactionProcessor.getAuditLedger())
+            ? TransactionProcessor.getAuditLedger().size()
             : totalTxns;
-        const setEntries = (typeof BlacklistManager !== 'undefined') 
-            ? BlacklistManager.size() 
-            : 6;
+        const setEntries = typeof BlacklistManager !== 'undefined' ? BlacklistManager.size() : 0;
 
         const badgeArray = document.getElementById('matrix-badge-array');
         if (badgeArray) badgeArray.textContent = `ARRAY (${totalTxns})`;
@@ -1110,35 +1640,115 @@ const appUI = {
         if (badgeStack) badgeStack.textContent = `STACK (${stackSize} / LIFO)`;
 
         const badgeQueue = document.getElementById('matrix-badge-queue');
-        if (badgeQueue) badgeQueue.textContent = `QUEUE (FIFO)`;
+        if (badgeQueue) badgeQueue.textContent = `QUEUE (${queueStats.pending} PENDING • ${queueStats.processedCount} RUN)`;
 
         const badgeHashMap = document.getElementById('matrix-badge-hashmap');
-        if (badgeHashMap) badgeHashMap.textContent = `HASH MAP (${hashMapBuckets} BUCKETS)`;
+        if (badgeHashMap) badgeHashMap.textContent = `HASH MAP (${hashStats.entries} / ${hashStats.bucketCount})`;
 
         const badgeLinkedList = document.getElementById('matrix-badge-linkedlist');
-        if (badgeLinkedList) badgeLinkedList.textContent = `LINKED LIST (${linkedListNodes} NODES)`;
+        if (badgeLinkedList) badgeLinkedList.textContent = `LINKED LIST (${linkedListNodes})`;
 
         const badgeSet = document.getElementById('matrix-badge-set');
-        if (badgeSet) badgeSet.textContent = `SET ADT (${setEntries} ENTRIES)`;
+        if (badgeSet) badgeSet.textContent = `SET ADT (${setEntries})`;
     },
 
     /* ==========================================================================
-       DEMO DATA RESET & HELPER UTILITIES
+       SETTINGS TABS & LIVE SECURITY CONFIGURATION
+       ========================================================================== */
+
+    setupSettingsControls() {
+        // Settings category tabs
+        const tabBtns = document.querySelectorAll('.settings-tab-btn[data-settings-tab]');
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.getAttribute('data-settings-tab');
+                tabBtns.forEach(b => {
+                    const isActive = b === btn;
+                    b.classList.toggle('active', isActive);
+                    b.setAttribute('aria-selected', isActive ? 'true' : 'false');
+                });
+                const panels = document.querySelectorAll('.settings-panel');
+                panels.forEach(p => p.classList.remove('active'));
+                const activePanel = document.getElementById(`settings-panel-${target}`);
+                if (activePanel) activePanel.classList.add('active');
+            });
+        });
+
+        // Live Security Toggles
+        const fraudToggle = document.getElementById('setting-fraud-scanning');
+        const blacklistToggle = document.getElementById('setting-blacklist-check');
+        const pushToggle = document.getElementById('setting-push-alerts');
+
+        if (fraudToggle) {
+            fraudToggle.addEventListener('change', () => {
+                FraudDetectionEngine.updateSettings({ fraudScanningEnabled: fraudToggle.checked });
+                this.updateSystemStatusIndicator();
+                this.showToast(`Real-time fraud heuristic scanning ${fraudToggle.checked ? 'enabled' : 'disabled'}.`,
+                    fraudToggle.checked ? 'success' : 'warning');
+            });
+        }
+
+        if (blacklistToggle) {
+            blacklistToggle.addEventListener('change', () => {
+                FraudDetectionEngine.updateSettings({ blacklistCheckEnabled: blacklistToggle.checked });
+                this.updateSystemStatusIndicator();
+                this.showToast(`AML Set blacklist verification ${blacklistToggle.checked ? 'enabled' : 'disabled'}.`,
+                    blacklistToggle.checked ? 'success' : 'warning');
+            });
+        }
+
+        if (pushToggle) {
+            pushToggle.addEventListener('change', () => {
+                FraudDetectionEngine.updateSettings({ pushAlertsEnabled: pushToggle.checked });
+                this.showToast(`In-app alert notifications ${pushToggle.checked ? 'enabled' : 'muted'}.`, 'neutral', true);
+            });
+        }
+    },
+
+    syncSettingsControls() {
+        if (typeof FraudDetectionEngine === 'undefined') return;
+        const cfg = FraudDetectionEngine.getSettings();
+
+        const fraudToggle = document.getElementById('setting-fraud-scanning');
+        const blacklistToggle = document.getElementById('setting-blacklist-check');
+        const pushToggle = document.getElementById('setting-push-alerts');
+
+        if (fraudToggle) fraudToggle.checked = Boolean(cfg.fraudScanningEnabled);
+        if (blacklistToggle) blacklistToggle.checked = Boolean(cfg.blacklistCheckEnabled);
+        if (pushToggle) pushToggle.checked = Boolean(cfg.pushAlertsEnabled);
+    },
+
+    updateSystemStatusIndicator() {
+        const pill = document.getElementById('sidebar-system-status');
+        if (!pill || typeof FraudDetectionEngine === 'undefined') return;
+        const cfg = FraudDetectionEngine.getSettings();
+        if (cfg.fraudScanningEnabled && cfg.blacklistCheckEnabled) {
+            pill.textContent = 'System Online \u2022 Fraud Guard Active';
+        } else if (cfg.fraudScanningEnabled || cfg.blacklistCheckEnabled) {
+            pill.textContent = 'System Online \u2022 Partial Protection';
+        } else {
+            pill.textContent = 'System Online \u2022 Guard Paused';
+        }
+    },
+
+    /* ==========================================================================
+       DEMO RESET, QUICK LINKS, CSV EXPORT & TOASTS
        ========================================================================== */
 
     setupResetDemoData() {
         const resetBtn = document.getElementById('btn-reset-demo-data');
         if (resetBtn) {
             resetBtn.addEventListener('click', () => {
-                const confirmed = window.confirm(
-                    'Are you sure you want to reset all account balances, transaction history, and the undo stack to default initial state?'
-                );
+                const confirmed = typeof window.confirm === 'function'
+                    ? window.confirm('Reset all accounts, transactions, undo stack, blacklist entries, alerts, and security settings to default demo state?')
+                    : true;
 
                 if (confirmed) {
                     const res = TransactionModule.resetDemoData();
-                    this.populateAccountSelects();
+                    this.currentPage = 1;
+                    this.syncSettingsControls();
                     this.refreshUI();
-                    this.showToast(res.message, 'success');
+                    this.showToast(res.message, 'success', true);
                 }
             });
         }
@@ -1147,7 +1757,8 @@ const appUI = {
     setupQuickLinks() {
         const headerAlertsLink = document.getElementById('header-view-alerts-link');
         if (headerAlertsLink) {
-            headerAlertsLink.addEventListener('click', () => {
+            headerAlertsLink.addEventListener('click', (e) => {
+                e.preventDefault();
                 const dropdown = document.getElementById('notification-dropdown');
                 if (dropdown) dropdown.classList.remove('show');
                 this.switchSection('fraud-alerts');
@@ -1156,41 +1767,33 @@ const appUI = {
 
         const dashAlertsBtn = document.getElementById('dashboard-to-alerts-btn');
         if (dashAlertsBtn) {
-            dashAlertsBtn.addEventListener('click', () => {
-                this.switchSection('fraud-alerts');
-            });
+            dashAlertsBtn.addEventListener('click', () => this.switchSection('fraud-alerts'));
         }
 
         const dashTxnsBtn = document.getElementById('dashboard-view-all-txns-btn');
         if (dashTxnsBtn) {
-            dashTxnsBtn.addEventListener('click', () => {
-                this.switchSection('transactions');
-            });
+            dashTxnsBtn.addEventListener('click', () => this.switchSection('transactions'));
         }
 
         const gotoNewTxnBtn = document.getElementById('btn-goto-new-txn');
         if (gotoNewTxnBtn) {
-            gotoNewTxnBtn.addEventListener('click', () => {
-                this.switchSection('new-transaction');
-            });
+            gotoNewTxnBtn.addEventListener('click', () => this.switchSection('new-transaction'));
         }
 
         const exportBtn = document.getElementById('btn-export-ledger');
         if (exportBtn) {
-            exportBtn.addEventListener('click', () => {
-                this.exportTransactionsToCSV();
-            });
+            exportBtn.addEventListener('click', () => this.exportTransactionsToCSV());
         }
     },
 
     exportTransactionsToCSV() {
         const transactions = TransactionModule.getAllTransactions();
         if (transactions.length === 0) {
-            this.showToast('No transactions to export.', 'warning');
+            this.showToast('No transactions available to export.', 'warning');
             return;
         }
 
-        const headers = ['ID', 'Type', 'Amount', 'FromAccount', 'ToAccount', 'Status', 'Timestamp', 'Description'];
+        const headers = ['ID', 'Type', 'Amount', 'FromAccount', 'ToAccount', 'Status', 'IsFraud', 'Timestamp', 'Description'];
         const csvRows = [headers.join(',')];
 
         transactions.forEach(t => {
@@ -1201,8 +1804,9 @@ const appUI = {
                 `"${t.fromAccount || ''}"`,
                 `"${t.toAccount || ''}"`,
                 `"${t.status}"`,
+                t.isFraud ? 'true' : 'false',
                 `"${t.timestamp}"`,
-                `"${(t.description || '').replace(/"/g, '""')}"`
+                `"${String(t.description || '').replace(/"/g, '""')}"`
             ];
             csvRows.push(row.join(','));
         });
@@ -1212,7 +1816,7 @@ const appUI = {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `intellibank-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.download = `obsidian-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -1221,93 +1825,31 @@ const appUI = {
         this.showToast('Transaction ledger exported to CSV successfully.', 'success');
     },
 
-    /* ==========================================================================
-       BADGE & FORMATTING HELPERS
-       ========================================================================== */
-
-    getTypeBadge(type) {
-        const upper = (type || '').toUpperCase();
-        if (upper === 'DEPOSIT') {
-            return `<span class="type-tag deposit">Deposit</span>`;
-        } else if (upper === 'WITHDRAWAL') {
-            return `<span class="type-tag withdrawal">Withdrawal</span>`;
-        } else if (upper === 'TRANSFER') {
-            return `<span class="type-tag transfer">Transfer</span>`;
+    showToast(message, type = 'neutral', force = false) {
+        if (!force && typeof FraudDetectionEngine !== 'undefined') {
+            const cfg = FraudDetectionEngine.getSettings();
+            if (!cfg.pushAlertsEnabled) return;
         }
-        return `<span class="type-tag">${upper}</span>`;
-    },
 
-    getStatusBadge(status) {
-        const upper = (status || '').toUpperCase();
-        if (upper === 'COMPLETED') {
-            return `<span class="badge badge-success">Completed</span>`;
-        } else if (upper === 'PENDING') {
-            return `<span class="badge badge-warning">Pending</span>`;
-        } else if (upper === 'FAILED') {
-            return `<span class="badge badge-danger">Failed</span>`;
-        } else if (upper === 'FLAGGED') {
-            return `<span class="badge badge-flagged">Flagged</span>`;
-        } else if (upper === 'REVERSED') {
-            return `<span class="badge badge-reversed">Reversed</span>`;
-        }
-        return `<span class="badge badge-neutral">${upper}</span>`;
-    },
-
-    formatSignedAmount(type, amount, status) {
-        const upper = (type || '').toUpperCase();
-        const isReversed = status === 'REVERSED';
-        const strikeOpen = isReversed ? '<s style="color: #999;">' : '';
-        const strikeClose = isReversed ? '</s>' : '';
-
-        if (upper === 'DEPOSIT') {
-            return `${strikeOpen}<span class="txn-amount positive">+${TransactionModule.formatINR(amount)}</span>${strikeClose}`;
-        }
-        return `${strikeOpen}<span class="txn-amount negative">-${TransactionModule.formatINR(amount)}</span>${strikeClose}`;
-    },
-
-    formatAccountSummary(txn) {
-        if (txn.type === 'TRANSFER') {
-            return `${txn.fromAccount || 'SRC'} &rarr; ${txn.toAccount || 'DST'}`;
-        } else if (txn.type === 'DEPOSIT') {
-            return txn.toAccount || 'ACC101';
-        } else {
-            return txn.fromAccount || 'ACC101';
-        }
-    },
-
-    escapeHtml(str) {
-        if (!str) return '';
-        return String(str)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#039;');
-    },
-
-    showToast(message, type = 'neutral') {
         const container = document.getElementById('toast-container');
         if (!container) return;
 
-        const toast = document.createElement('div');
-        toast.className = `toast toast-${type}`;
-        
-        let iconSvg = '';
-        if (type === 'warning') {
-            iconSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
-        } else if (type === 'success') {
-            iconSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`;
-        } else if (type === 'danger') {
-            iconSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>`;
-        } else {
-            iconSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF8A00" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>`;
-        }
+        const toast = this.el('div', { className: `toast toast-${type}`, role: 'status' });
+        const indicator = this.el('span', {
+            style: {
+                width: '10px',
+                height: '10px',
+                borderRadius: '50%',
+                flexShrink: '0',
+                backgroundColor: type === 'success'
+                    ? '#16A34A'
+                    : (type === 'danger' ? '#DC2626' : (type === 'warning' ? '#F59E0B' : '#FF8A00'))
+            }
+        });
+        const textSpan = this.el('span', {}, message);
 
-        toast.innerHTML = `
-            ${iconSvg}
-            <span>${message}</span>
-        `;
-
+        toast.appendChild(indicator);
+        toast.appendChild(textSpan);
         container.appendChild(toast);
 
         setTimeout(() => {
@@ -1323,7 +1865,7 @@ const appUI = {
     }
 };
 
-// Global export for test runners
+// Global export for browser and test runners
 if (typeof window !== 'undefined') {
     window.appUI = appUI;
 }
@@ -1331,7 +1873,8 @@ if (typeof globalThis !== 'undefined') {
     globalThis.appUI = appUI;
 }
 
-// Auto-run when DOM is loaded
-document.addEventListener('DOMContentLoaded', () => {
-    appUI.init();
-});
+if (typeof document !== 'undefined') {
+    document.addEventListener('DOMContentLoaded', () => {
+        appUI.init();
+    });
+}

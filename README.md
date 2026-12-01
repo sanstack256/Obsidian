@@ -1,143 +1,117 @@
 # OBSIDIAN — Intelligent Banking Transaction Management & Fraud Alert System
 
-An intelligent, frontend-only simulated banking dashboard built for academic demonstration of fundamental **Data Structures and Algorithms**.
+**Bank Smart. Stay Secure.**
 
-Built with pure **HTML5**, **CSS3**, and **Vanilla JavaScript** (ES6+), with zero external libraries or frameworks.
+OBSIDIAN is a solo-built, frontend-only academic banking simulation demonstrating how classical **Data Structures and Algorithms** power real-world transaction processing, account management, audit trails, reversal stacks, and fraud detection.
 
----
-
-## 📌 Project Overview
-
-**OBSIDIAN** simulates a modern banking ledger with real-time fraud surveillance and anti-money laundering (AML) controls. The application demonstrates how classical data structures interconnect in real-world fintech architecture:
-
-- Staging transactions in chronological order (**FIFO Queue**)
-- Verifying beneficiary accounts against a high-speed AML registry (**Set ADT**)
-- Looking up account details and modifying balances (**Hash Map**)
-- Recording tamper-evident audit history (**Singly Linked List**)
-- Maintaining the transaction ledger and filtering/sorting records (**Dynamic Array**)
-- Supporting multi-level atomic transaction reversal (**LIFO Stack**)
+Built with **HTML5**, **CSS3**, **Vanilla JavaScript (ES6+)**, and browser `localStorage` — zero external frameworks, libraries, or backend services.
 
 ---
 
-## 👥 Team Responsibilities & Module Breakdown
+## Architecture Overview
 
-This project was developed by a team of three members:
+OBSIDIAN enforces a clean separation of concerns with a single source of truth for every domain entity:
 
-| Team Member | Assigned Modules | Key Responsibilities & Data Structures |
-|---|---|---|
-| **Member 1** <br>*(Integration Lead)* | `app.js`<br>`transactions.js`<br>`stack.js` | • Complete UI/UX layout, navigation & Black/Orange fintech theme<br>• Master Transaction Ledger (**Array**)<br>• Undo engine & atomic reversal (**LIFO Stack**)<br>• Manual **Bubble Sort** (Amount: Low &rarr; High)<br>• Manual **Selection Sort** (Amount: High &rarr; Low)<br>• Manual **Linear Search** ($O(n)$)<br>• Full system integration & test verification |
-| **Member 2** | `queue.js`<br>`accounts.js`<br>`linkedList.js`<br>`processing.js` | • Transaction staging pipeline (**FIFO Queue**)<br>• Account management with collision buckets (**Hash Map**)<br>• Sequential immutable audit trail (**Singly Linked List**)<br>• Core transaction execution engine (`TransactionProcessor`) |
-| **Member 3** | `blacklist.js`<br>`fraudDetection.js`<br>`alerts.js` | • AML high-risk beneficiary registry (**Set ADT**)<br>• Heuristic rule engine (AML match, ₹1,00,000 threshold, velocity bursts)<br>• Security alert dispatcher & severity counters (`AlertManager`) |
+- **Account Registry (`js/accounts.js`)**: Custom separate-chaining `AccountHashMap` owning all accounts and enforcing atomic balance updates (`credit`, `debit`, `transferAtomic`).
+- **Processing Pipeline (`js/processing.js`)**: Business-logic validation, FIFO `TransactionQueue` staging, fraud rule invocation, atomic settlement, and chronological `TransactionLinkedList` audit trail updates.
+- **Transaction Ledger & Undo (`js/transactions.js`)**: Master chronological `Array` ledger (`O(1)` amortized append), `TransactionStack` LIFO undo history for session transactions, manual academic sorting algorithms, and `O(n)` Linear Search.
+- **Fraud & AML Controls (`js/blacklist.js`, `js/fraudDetection.js`, `js/alerts.js`)**: JavaScript `Set` AML blacklist registry, deterministic heuristic rule engine, and dynamic severity alert lifecycle.
+- **UI Controller (`js/app.js`)**: Safe DOM rendering (`textContent`, delegated event listeners), section routing, real pagination, live telemetry, and interactive modals.
 
 ---
 
-## 🧠 Data Structures & Algorithms Matrix
+## Transaction Lifecycle
 
-| # | Data Structure / Algorithm | File | Academic Purpose | Big-O Time Complexity |
+```text
+Transaction Request
+  -> Input & Account Validation (Business-Logic Layer)
+  -> FIFO Queue Staging (TransactionQueue)
+  -> Fraud & AML Set Evaluation (FraudDetectionEngine + BlacklistManager)
+  -> Processing Decision:
+       - CRITICAL (AML Blacklist / > ₹2,00,000) -> FAILED + Alert + Linked List Audit (No balance change)
+       - HIGH / MEDIUM (> ₹1,00,000 / Velocity) -> FLAGGED + Alert + Linked List Audit (No balance change)
+       - Clean -> Atomic Balance Update (AccountHashMap) -> COMPLETED + Ledger Array + Linked List + Undo Stack
+  -> localStorage Persistence & Live UI Synchronization
+```
+
+---
+
+## Data Structures & Algorithms Reference
+
+| # | Data Structure / Algorithm | Module | Purpose | Time Complexity |
 |---|---|---|---|---|
-| **1** | **Array** | `js/transactions.js` | Master historical ledger (128 seed records). | Access: $O(1)$<br>Search: $O(n)$<br>Insert: $O(1)$ |
-| **2** | **Stack (LIFO)** | `js/stack.js` | Reversible transaction undo engine. | Push: $O(1)$<br>Pop: $O(1)$<br>Peek: $O(1)$ |
-| **3** | **Queue (FIFO)** | `js/queue.js` | Chronological transaction staging pipeline. | Enqueue: $O(1)$<br>Dequeue: $O(1)$<br>Front: $O(1)$ |
-| **4** | **Hash Map** | `js/accounts.js` | Account lookup & atomic balance mutations using polynomial rolling hash and separate chaining. | Get: $O(1)$ avg<br>Put: $O(1)$ avg |
-| **5** | **Linked List** | `js/linkedList.js` | Sequential audit log chaining completed, flagged, and failed transactions. | Append: $O(1)$<br>Search: $O(n)$ |
-| **6** | **Set ADT** | `js/blacklist.js` | High-risk AML account registry guaranteeing uniqueness. | Add: $O(1)$<br>Has: $O(1)$<br>Remove: $O(1)$ |
-| **7** | **Bubble Sort** | `js/transactions.js` | Sorts transactions by amount in ascending order without `Array.prototype.sort`. | Worst: $O(n^2)$<br>Best: $O(n)$ |
-| **8** | **Selection Sort** | `js/transactions.js` | Sorts transactions by amount in descending order without `Array.prototype.sort`. | Worst/Best: $O(n^2)$ |
-| **9** | **Linear Search** | `js/transactions.js` | Case-insensitive multi-attribute search across transaction IDs, remarks, and accounts. | Time: $O(n)$ |
+| **1** | **Array** | `js/transactions.js` | Master chronological transaction ledger (`push` append) | Access: $O(1)$ • Append: $O(1)$ amortized • Search: $O(n)$ |
+| **2** | **Stack (LIFO)** | `js/stack.js` | Reversible completed session transaction undo history | Push / Pop / Peek: $O(1)$ |
+| **3** | **Queue (FIFO)** | `js/queue.js` | Head-indexed FIFO request staging queue with lazy compaction | Enqueue / Dequeue / Front: $O(1)$ amortized |
+| **4** | **Hash Map** | `js/accounts.js` | Polynomial rolling hash + 32 separate-chaining buckets for accounts | Get / Put / Remove: $O(1)$ avg |
+| **5** | **Singly Linked List** | `js/linkedList.js` | Chronological head-to-tail audit trail of processed & reversed events | Append / Prepend: $O(1)$ • Search / Remove: $O(n)$ |
+| **6** | **Set ADT** | `js/blacklist.js` | Duplicate-free AML high-risk identifier registry | Has / Add / Delete: $O(1)$ avg |
+| **7** | **Bubble Sort** | `js/transactions.js` | Manual non-mutating sort (Amount Ascending & Timestamp) | Worst: $O(n^2)$ • Best: $O(n)$ |
+| **8** | **Selection Sort** | `js/transactions.js` | Manual non-mutating sort (Amount Descending) | Worst / Best: $O(n^2)$ |
+| **9** | **Linear Search** | `js/transactions.js` | Manual scan across Transaction ID, description, account IDs, and amount | $O(n)$ |
 
 ---
 
-## 🚀 How to Run the Project
+## Project Directory Structure
 
-The application requires no build steps, compilers, or server-side runtimes.
+```text
+Intelligent-Banking-System/
+├── index.html             # Semantic HTML5 layout, modals, and script loading order
+├── css/
+│   └── style.css          # Black, charcoal, orange, and white fintech design system
+├── js/
+│   ├── stack.js           # TransactionStack (LIFO ADT)
+│   ├── queue.js           # TransactionQueue (FIFO ADT)
+│   ├── linkedList.js      # TransactionNode & TransactionLinkedList
+│   ├── accounts.js        # AccountHashMap & AccountsModule
+│   ├── blacklist.js       # BlacklistManager (Set ADT)
+│   ├── alerts.js          # AlertManager (dynamic severity tracking)
+│   ├── fraudDetection.js  # FraudDetectionEngine & persisted security settings
+│   ├── processing.js      # TransactionProcessor unified pipeline
+│   ├── transactions.js    # TransactionModule (Array ledger, manual sorts/search, undo)
+│   └── app.js             # Application UI controller & safe DOM renderer
+├── assets/
+│   └── logo.png           # OBSIDIAN brand emblem
+└── README.md              # Architecture and usage documentation
+```
 
-### Option 1: VS Code Live Server (Recommended)
-1. Open VS Code.
-2. Open the project folder (`Intelligent-Banking-System` or `OBSIDIAN`).
-3. Right-click `index.html` and click **"Open with Live Server"**.
-4. The dashboard will launch at `http://127.0.0.1:5500/index.html`.
+---
+
+## How to Run Locally
+
+No build tools, Node packages, or backend services are required.
+
+### Option 1: VS Code Live Server
+1. Open the `Intelligent-Banking-System` folder in VS Code.
+2. Right-click `index.html` and choose **Open with Live Server**.
 
 ### Option 2: Python Local HTTP Server
 ```bash
 cd "Intelligent-Banking-System"
 python3 -m http.server 8000
 ```
-Open `http://localhost:8000` in any web browser.
+Open `http://localhost:8000` in your browser.
 
 ---
 
-## 🎯 Step-by-Step Viva & Demo Walkthrough
+## Viva & Feature Walkthrough
 
-### 1. Dashboard & Live Data Structures Matrix
-- Open the dashboard: Observe the **Obsidian Black (`#111111`) & Neon Orange (`#FF8A00`)** aesthetic.
-- Scroll to the bottom of the overview to inspect the **Data Structures Demonstration Panel** showing live telemetry across Array, Stack, Queue, Hash Map, Linked List, and Set.
-
-### 2. Transaction Processing Pipeline (FIFO Queue + Hash Map + Linked List)
-1. Go to **New Transaction** &rarr; Select **Deposit**.
-2. Deposit ₹5,000 into `ACC101` (Alex Morgan).
-3. The transaction is enqueued in the **FIFO Queue**, validated, credited in $O(1)$ via the **Hash Map**, appended to the **Linked List** audit trail, and pushed onto the **Undo Stack**.
-
-### 3. Undo Engine (Stack LIFO)
-1. Notice the **Stack Visualization Card** on the right side of the screen displaying the deposit at `[TOP / PEEK]`.
-2. Click the **Undo** button in the header or on the stack card.
-3. Confirm the pop: the ₹5,000 is automatically debited back to restore the original balance, and the transaction is marked as `REVERSED` in the ledger.
-
-### 4. Sorting & Linear Search (Manual Algorithms)
-1. Go to the **Transactions** ledger.
-2. Select **Amount: Low to High** &rarr; demonstrates **Bubble Sort**.
-3. Select **Amount: High to Low** &rarr; demonstrates **Selection Sort**.
-4. Type any keyword (e.g., `Salary`, `TXN005`, `ACC102`) into the search bar &rarr; demonstrates **Linear Search**.
-
-### 5. Security & Fraud Detection (Set ADT + Rule Engine)
-1. Go to **New Transaction** &rarr; Select **Transfer**.
-2. Attempt to transfer ₹5,000 to blacklisted account **`ACC9921`**:
-   - The transaction is immediately intercepted and blocked.
-   - The **Set ADT** detected the blacklisted account in $O(1)$ time and generated a `CRITICAL` alert.
-3. Attempt to transfer ₹1,50,000 to `ACC102`:
-   - Flagged under `RULE-HV-01` for exceeding the single-transaction ceiling of ₹1,00,000.
-4. Go to **Fraud Alerts**:
-   - View real-time alert breakdown (Critical, High, Medium, Resolved).
-   - Click **Mark Resolved** to update the alert state.
-   - Use the **AML Blacklist Set Registry** to add new accounts or demonstrate duplicate rejection.
-
-### 6. Full Data Persistence
-- Refresh the browser (`F5` or `Cmd+R`): All account balances, transactions, alert statuses, and stack items remain intact via `localStorage`.
-- Click **Reset System Data** in the header dropdown to restore default demo data at any time.
+1. **Dashboard Overview**: Inspect live primary & portfolio balances, real completion rate, unresolved alerts preview, and the Session Undo Stack visualizer.
+2. **Account Registry (Hash Map)**: Open **Accounts** to view live `AccountHashMap` telemetry (entries, buckets, load factor), today's outbound limit usage, and register new accounts with **+ Register New Account**.
+3. **Transaction Pipeline & Undo (Queue + Hash Map + Linked List + Stack)**:
+   - Submit a Deposit, Withdrawal, or Transfer under **New Transaction**.
+   - Confirm the balance updates atomically, the ledger appends the entry, and the transaction appears at `[TOP / PEEK]` of the Undo Stack.
+   - Click **Undo** to pop the top session action and restore original balances while marking the ledger entry `REVERSED`.
+4. **Manual Sorting & Linear Search**: Open **Transactions** to test pagination, real-time Linear Search (also accessible from the top header search bar), Bubble Sort (Low &rarr; High), and Selection Sort (High &rarr; Low).
+5. **Fraud Engine & AML Blacklist (Set ADT)**:
+   - Under **New Transaction &rarr; Transfer**, choose **External / Unregistered Account ID** and enter `ACC9921` to verify immediate `RULE-AML-SET` interception with zero balance mutation and zero ghost account creation.
+   - Enter an unregistered non-blacklisted ID (e.g., `ACC7777`) to confirm rejection without creating a ghost account.
+   - Submit an outbound transfer over ₹1,00,000 to trigger `RULE-HV-01`.
+   - Manage blacklist entries (verifying duplicate rejection) and resolve/dismiss alerts under **Fraud Alerts**.
+6. **Live Security Settings & Persistence**: Toggle security rules in **Settings**, refresh the browser to confirm full `localStorage` persistence, and use **Reset Demo Data** to restore a clean baseline.
 
 ---
 
-## 📂 Project Directory Structure
+## Disclaimer
 
-```
-OBSIDIAN/
-│
-├── index.html                   # Semantic HTML5 layout & section routing
-│
-├── css/
-│   └── style.css                # Obsidian fintech theme & responsive styling
-│
-├── js/
-│   ├── app.js                   # Application controller & UI orchestrator
-│   ├── stack.js                 # TransactionStack LIFO class (Member 1)
-│   ├── queue.js                 # TransactionQueue FIFO class (Member 2)
-│   ├── linkedList.js            # TransactionLinkedList & Node classes (Member 2)
-│   ├── accounts.js              # AccountHashMap & AccountsModule (Member 2)
-│   ├── blacklist.js             # BlacklistManager Set ADT wrapper (Member 3)
-│   ├── alerts.js                # AlertManager severity & counter dispatcher (Member 3)
-│   ├── fraudDetection.js        # FraudDetectionEngine heuristic rules (Member 3)
-│   ├── processing.js            # TransactionProcessor unified pipeline (Member 2)
-│   └── transactions.js          # TransactionModule master ledger & algorithms (Member 1)
-│
-├── assets/
-│   └── logo.png                 # OBSIDIAN brand asset
-│
-└── README.md                    # Project documentation & presentation guide
-```
-
----
-
-## 📜 Academic Integrity & Technology Policy
-
-- **No external frameworks or libraries**: No React, Angular, Vue, Bootstrap, Tailwind, or jQuery.
-- **No external backends or databases**: Pure client-side browser runtime with `localStorage`.
-- **Educational implementation**: Built strictly for academic demonstration of core computer science data structures. Does not process real financial transactions.
+OBSIDIAN is a client-side academic banking simulation for Data Structures & Algorithms demonstration. It does not connect to real banking networks or process real financial transactions.

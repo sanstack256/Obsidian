@@ -1,22 +1,21 @@
 /**
  * ==============================================================================
  * OBSIDIAN — Intelligent Banking Transaction Management & Fraud Alert System
- * STAGE 4: LINKED LIST DATA STRUCTURE IMPLEMENTATION (AUDIT TRAIL CHAIN)
- * 
- * Assigned Role: Member 2 (Integrated by Member 1)
+ * Singly Linked List Data Structure — Chronological Audit Trail
+ *
  * Responsibilities:
- * - Implement Node and LinkedList classes
- * - Maintain chronological chain of validated banking transactions
- * - Support operations: append(), prepend(), search(), toArray(), fromArray(), size(), clear()
- * - Provide audit trail preservation and efficient O(1) tail insertion
+ * - Implements TransactionNode and TransactionLinkedList classes
+ * - Maintains chronological head-to-tail chain of audited transaction events
+ * - Core operations: append(), prepend(), search(), remove(), toArray(), fromArray(), size(), isEmpty(), clear()
+ * - Preserves head and tail pointer invariants across all mutations
  * ==============================================================================
  */
 
 class TransactionNode {
     /**
-     * Create a singly linked node
-     * @param {Object} data - Transaction record
-     * @param {TransactionNode|null} next - Pointer to next node
+     * Create a singly linked list node
+     * @param {Object} data - Transaction or audit event record
+     * @param {TransactionNode|null} next - Reference to the next node
      */
     constructor(data, next = null) {
         this.data = data;
@@ -26,7 +25,7 @@ class TransactionNode {
 
 class TransactionLinkedList {
     /**
-     * Initialize empty Linked List
+     * Initialize an empty Singly Linked List
      */
     constructor() {
         this.head = null;
@@ -35,12 +34,15 @@ class TransactionLinkedList {
     }
 
     /**
-     * Append a transaction to the tail of the linked list
+     * Append a node to the tail of the list
      * Time Complexity: O(1)
-     * @param {Object} data 
+     * @param {Object} data
      * @returns {number} New length of list
      */
     append(data) {
+        if (data === null || data === undefined) {
+            return this.length;
+        }
         const newNode = new TransactionNode(data);
         if (!this.head) {
             this.head = newNode;
@@ -54,12 +56,15 @@ class TransactionLinkedList {
     }
 
     /**
-     * Prepend a transaction to the head of the linked list
+     * Prepend a node to the head of the list
      * Time Complexity: O(1)
-     * @param {Object} data 
+     * @param {Object} data
      * @returns {number} New length of list
      */
     prepend(data) {
+        if (data === null || data === undefined) {
+            return this.length;
+        }
         const newNode = new TransactionNode(data, this.head);
         this.head = newNode;
         if (!this.tail) {
@@ -70,10 +75,10 @@ class TransactionLinkedList {
     }
 
     /**
-     * Search the linked list for a transaction matching an ID or predicate
+     * Search the list for a record matching a transaction ID or predicate function
      * Time Complexity: O(n)
-     * @param {string|Function} identifierOrPredicate 
-     * @returns {Object|null} Matching transaction data or null
+     * @param {string|Function} identifierOrPredicate
+     * @returns {Object|null}
      */
     search(identifierOrPredicate) {
         let current = this.head;
@@ -84,10 +89,8 @@ class TransactionLinkedList {
                 if (identifierOrPredicate(current.data)) {
                     return current.data;
                 }
-            } else {
-                if (current.data && current.data.id === identifierOrPredicate) {
-                    return current.data;
-                }
+            } else if (current.data && current.data.id === identifierOrPredicate) {
+                return current.data;
             }
             current = current.next;
         }
@@ -95,7 +98,50 @@ class TransactionLinkedList {
     }
 
     /**
-     * Convert Linked List chain to a standard JavaScript Array
+     * Remove the first node matching a transaction ID or predicate while preserving head & tail
+     * Time Complexity: O(n)
+     * @param {string|Function} identifierOrPredicate
+     * @returns {Object|null} Removed node data, or null if not found
+     */
+    remove(identifierOrPredicate) {
+        if (!this.head) return null;
+
+        const isFunc = typeof identifierOrPredicate === 'function';
+        const matches = (data) => isFunc
+            ? Boolean(identifierOrPredicate(data))
+            : Boolean(data && data.id === identifierOrPredicate);
+
+        if (matches(this.head.data)) {
+            const removed = this.head.data;
+            this.head = this.head.next;
+            if (!this.head) {
+                this.tail = null;
+            }
+            this.length--;
+            return removed;
+        }
+
+        let prev = this.head;
+        let current = this.head.next;
+
+        while (current) {
+            if (matches(current.data)) {
+                prev.next = current.next;
+                if (current === this.tail) {
+                    this.tail = prev;
+                }
+                this.length--;
+                return current.data;
+            }
+            prev = current;
+            current = current.next;
+        }
+
+        return null;
+    }
+
+    /**
+     * Convert Linked List chain to an Array in head-to-tail order
      * Time Complexity: O(n)
      * @returns {Array}
      */
@@ -110,8 +156,10 @@ class TransactionLinkedList {
     }
 
     /**
-     * Reconstruct Linked List from an array of transactions
-     * @param {Array} array 
+     * Reconstruct Linked List from an Array (clears existing nodes first)
+     * Time Complexity: O(n)
+     * @param {Array} array
+     * @returns {TransactionLinkedList}
      */
     fromArray(array) {
         this.clear();
@@ -125,6 +173,7 @@ class TransactionLinkedList {
 
     /**
      * Check if list has no nodes
+     * Time Complexity: O(1)
      * @returns {boolean}
      */
     isEmpty() {
@@ -133,6 +182,7 @@ class TransactionLinkedList {
 
     /**
      * Return total node count
+     * Time Complexity: O(1)
      * @returns {number}
      */
     size() {
@@ -141,6 +191,7 @@ class TransactionLinkedList {
 
     /**
      * Reset and empty the Linked List
+     * Time Complexity: O(1)
      */
     clear() {
         this.head = null;
@@ -149,7 +200,7 @@ class TransactionLinkedList {
     }
 }
 
-// Global export for browser & Node environments
+// Global export for browser and Node test environments
 if (typeof window !== 'undefined') {
     window.TransactionNode = TransactionNode;
     window.TransactionLinkedList = TransactionLinkedList;
@@ -158,5 +209,3 @@ if (typeof globalThis !== 'undefined') {
     globalThis.TransactionNode = TransactionNode;
     globalThis.TransactionLinkedList = TransactionLinkedList;
 }
-
-console.log('[System Init] linkedList.js loaded (Stage 4 Fully Implemented)');

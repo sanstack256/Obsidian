@@ -1,87 +1,169 @@
 /**
  * ==============================================================================
  * OBSIDIAN — Intelligent Banking Transaction Management & Fraud Alert System
- * STAGE 4: FRAUD ALERT DISPATCHER & SEVERITY MANAGEMENT
- * 
- * Assigned Role: Member 3 (Integrated by Member 1)
+ * Fraud Alert Manager & Severity Tracker
+ *
  * Responsibilities:
- * - Manage active security alerts with severities: CRITICAL, HIGH, MEDIUM, RESOLVED
- * - Real-time alert counts calculation for Dashboard stats & notifications
- * - Operations: createAlert(), getAllAlerts(), getUnresolvedAlerts(), resolveAlert(), dismissAlert()
- * - Synchronize alert logs with browser localStorage
+ * - Creates, stores, resolves, and dismisses fraud security alerts
+ * - Tracks CRITICAL, HIGH, MEDIUM, and RESOLVED counts dynamically (zero hardcoded totals)
+ * - Guarantees unique monotonically increasing alert IDs
+ * - Validates and persists alert state in browser localStorage
  * ==============================================================================
  */
 
 const AlertManager = (function () {
     const STORAGE_KEY = 'obsidian_alerts_v1';
+    const VALID_SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM'];
+    const VALID_STATUSES = ['UNRESOLVED', 'RESOLVED'];
 
-    // Seed Alerts matching Stage 1 & 2 UI metrics
-    const DEFAULT_ALERTS = [
-        {
-            id: 'ALT-101',
-            title: 'High-Value Transaction Threshold Violation',
-            description: 'An outward transfer attempt of ₹1,50,000 exceeded 80% of established daily limit for standard tier accounts.',
-            severity: 'CRITICAL',
-            ruleId: 'RULE-HV-01',
-            triggerTxnId: 'TXN-89243',
-            flaggedEntity: 'XXXX XXXX 9921',
-            anomalyScore: '0.94 / 1.00',
-            timestamp: new Date(Date.now() - 12 * 60000).toISOString(),
-            status: 'UNRESOLVED'
-        },
-        {
-            id: 'ALT-102',
-            title: 'High Frequency Burst Transactions (Rapid Velocity)',
-            description: '3 consecutive debit requests detected within 45 seconds originating from an unfamiliar IP address range.',
-            severity: 'HIGH',
-            ruleId: 'RULE-VEL-04',
-            triggerTxnId: 'TXN-89242',
-            flaggedEntity: 'Frequency Window: 3 txns in 45 sec',
-            anomalyScore: '0.82 / 1.00',
-            timestamp: new Date(Date.now() - 42 * 60000).toISOString(),
-            status: 'UNRESOLVED'
-        },
-        {
-            id: 'ALT-103',
-            title: 'Known Fraud Blacklist Entity Match',
-            description: 'Destination account matched an entry in the centralized anti-money laundering blacklist Set (O(1) lookup).',
-            severity: 'CRITICAL',
-            ruleId: 'RULE-AML-SET',
-            triggerTxnId: 'TXN-89237',
-            flaggedEntity: 'XXXX XXXX 8832',
-            anomalyScore: '1.00 / 1.00',
-            timestamp: new Date(Date.now() - 2 * 3600000).toISOString(),
-            status: 'UNRESOLVED'
-        },
-        {
-            id: 'ALT-104',
-            title: 'Unusual Geo-Location / Channel Pattern',
-            description: 'Transaction initiated from an unverified terminal outside regular user geographic boundaries.',
-            severity: 'MEDIUM',
-            ruleId: 'RULE-GEO-02',
-            triggerTxnId: 'TXN-89235',
-            flaggedEntity: 'IP 194.26.29.112 (Proxy)',
-            anomalyScore: '0.65 / 1.00',
-            timestamp: new Date(Date.now() - 24 * 3600000).toISOString(),
-            status: 'UNRESOLVED'
-        }
-    ];
+    // Default demo alerts aligned with actual historical seed transactions
+    function buildDefaultAlerts() {
+        const now = Date.now();
+        return [
+            {
+                id: 'ALT-101',
+                title: 'High-Value Transaction Threshold Violation',
+                description: 'Outward transfer attempt of ₹1,50,000 exceeded the single-transaction heuristic threshold of ₹1,00,000.',
+                severity: 'CRITICAL',
+                ruleId: 'RULE-HV-01',
+                triggerTxnId: 'TXN119',
+                flaggedEntity: 'ACC9921 (XXXX XXXX 9921)',
+                anomalyScore: '0.94 / 1.00',
+                timestamp: new Date(now - 12 * 60000).toISOString(),
+                status: 'UNRESOLVED'
+            },
+            {
+                id: 'ALT-102',
+                title: 'High Frequency Burst Transactions (Rapid Velocity)',
+                description: 'Consecutive debit requests detected within a rapid velocity window exceeding normal account frequency.',
+                severity: 'HIGH',
+                ruleId: 'RULE-VEL-04',
+                triggerTxnId: 'TXN105',
+                flaggedEntity: 'Velocity Window: 3 txns in 45 sec',
+                anomalyScore: '0.86 / 1.00',
+                timestamp: new Date(now - 42 * 60000).toISOString(),
+                status: 'UNRESOLVED'
+            },
+            {
+                id: 'ALT-103',
+                title: 'Known Fraud Blacklist Entity Match',
+                description: 'Destination account matched an entry in the centralized anti-money laundering blacklist Set (O(1) lookup). Transfer was intercepted.',
+                severity: 'CRITICAL',
+                ruleId: 'RULE-AML-SET',
+                triggerTxnId: 'TXN124',
+                flaggedEntity: 'ACC9921',
+                anomalyScore: '1.00 / 1.00',
+                timestamp: new Date(now - 2 * 3600000).toISOString(),
+                status: 'UNRESOLVED'
+            },
+            {
+                id: 'ALT-104',
+                title: 'Unusual Channel Pattern Review',
+                description: 'Historical transaction triggered secondary channel anomaly inspection for manual verification.',
+                severity: 'MEDIUM',
+                ruleId: 'RULE-GEO-02',
+                triggerTxnId: 'TXN060',
+                flaggedEntity: 'Unverified Terminal Pattern',
+                anomalyScore: '0.65 / 1.00',
+                timestamp: new Date(now - 24 * 3600000).toISOString(),
+                status: 'UNRESOLVED'
+            },
+            {
+                id: 'ALT-105',
+                title: 'Automated Blacklist Pre-Check Cleared',
+                description: 'Historical failed debit attempt audited and confirmed blocked with zero balance impact.',
+                severity: 'MEDIUM',
+                ruleId: 'RULE-AUDIT-01',
+                triggerTxnId: 'TXN090',
+                flaggedEntity: 'ACC102',
+                anomalyScore: '0.45 / 1.00',
+                timestamp: new Date(now - 72 * 3600000).toISOString(),
+                status: 'RESOLVED',
+                resolvedAt: new Date(now - 70 * 3600000).toISOString()
+            },
+            {
+                id: 'ALT-106',
+                title: 'Duplicate Settlement Guard Verified',
+                description: 'Historical retry attempt intercepted by processing guard and marked cleared after reconciliation.',
+                severity: 'HIGH',
+                ruleId: 'RULE-DUP-02',
+                triggerTxnId: 'TXN033',
+                flaggedEntity: 'ACC101',
+                anomalyScore: '0.72 / 1.00',
+                timestamp: new Date(now - 96 * 3600000).toISOString(),
+                status: 'RESOLVED',
+                resolvedAt: new Date(now - 94 * 3600000).toISOString()
+            }
+        ];
+    }
 
     let alertsList = [];
+    let isLoaded = false;
+
+    function normalizeAlert(raw) {
+        if (!raw || typeof raw !== 'object' || !raw.id) return null;
+        const severity = String(raw.severity || 'HIGH').toUpperCase();
+        const status = String(raw.status || 'UNRESOLVED').toUpperCase();
+
+        return {
+            id: String(raw.id).trim(),
+            title: String(raw.title || 'Security Anomaly Detected'),
+            description: String(raw.description || 'Transaction triggered fraud heuristic rule evaluation.'),
+            severity: VALID_SEVERITIES.includes(severity) ? severity : 'HIGH',
+            ruleId: String(raw.ruleId || 'RULE-HEURISTIC'),
+            triggerTxnId: String(raw.triggerTxnId || 'N/A'),
+            flaggedEntity: String(raw.flaggedEntity || 'Unspecified'),
+            anomalyScore: String(raw.anomalyScore || '0.85 / 1.00'),
+            timestamp: raw.timestamp && !isNaN(new Date(raw.timestamp).getTime())
+                ? raw.timestamp
+                : new Date().toISOString(),
+            status: VALID_STATUSES.includes(status) ? status : 'UNRESOLVED',
+            resolvedAt: raw.resolvedAt || null
+        };
+    }
+
+    function seedDefaults() {
+        alertsList = buildDefaultAlerts();
+        isLoaded = true;
+        saveState();
+    }
 
     function loadState() {
         try {
             const stored = localStorage.getItem(STORAGE_KEY);
-            if (stored) {
-                alertsList = JSON.parse(stored);
-            } else {
-                alertsList = JSON.parse(JSON.stringify(DEFAULT_ALERTS));
-                saveState();
+            if (stored === null) {
+                seedDefaults();
+                return;
             }
+
+            const parsed = JSON.parse(stored);
+            if (!Array.isArray(parsed)) {
+                console.warn('[AlertManager] Malformed alerts payload; restoring defaults.');
+                seedDefaults();
+                return;
+            }
+
+            const seenIds = new Set();
+            const cleaned = [];
+            for (let i = 0; i < parsed.length; i++) {
+                const normalized = normalizeAlert(parsed[i]);
+                if (normalized && !seenIds.has(normalized.id)) {
+                    seenIds.add(normalized.id);
+                    cleaned.push(normalized);
+                }
+            }
+
+            alertsList = cleaned;
+            isLoaded = true;
         } catch (e) {
-            console.error('[AlertManager] Error loading alerts, resetting defaults:', e);
-            alertsList = JSON.parse(JSON.stringify(DEFAULT_ALERTS));
-            saveState();
+            console.error('[AlertManager] Error loading alerts, restoring defaults:', e);
+            seedDefaults();
+        }
+    }
+
+    function ensureLoaded() {
+        if (!isLoaded) {
+            loadState();
         }
     }
 
@@ -93,30 +175,48 @@ const AlertManager = (function () {
         }
     }
 
+    function generateNextAlertId() {
+        let maxNum = 100;
+        for (let i = 0; i < alertsList.length; i++) {
+            const match = String(alertsList[i].id || '').match(/ALT-(\d+)/);
+            if (match) {
+                const num = parseInt(match[1], 10);
+                if (!isNaN(num) && num > maxNum) {
+                    maxNum = num;
+                }
+            }
+        }
+        return `ALT-${maxNum + 1}`;
+    }
+
     return {
-        init() {
-            loadState();
-            console.log(`[AlertManager] Initialized with ${alertsList.length} alert logs.`);
+        init(forceReload = false) {
+            if (!isLoaded || forceReload) {
+                loadState();
+            }
+            return alertsList.length;
         },
 
         /**
-         * Create and dispatch a new fraud alert
-         * @param {Object} alertData 
-         * @returns {Object} Newly created alert
+         * Create and persist a new fraud alert
+         * @param {Object} alertData
+         * @returns {Object}
          */
-        createAlert(alertData) {
-            const newId = `ALT-${100 + alertsList.length + 1}`;
+        createAlert(alertData = {}) {
+            ensureLoaded();
+            const severity = String(alertData.severity || 'HIGH').toUpperCase();
             const alert = {
-                id: newId,
-                title: alertData.title || 'Security Anomaly Detected',
-                description: alertData.description || 'Transaction triggered fraud heuristic evaluation rule.',
-                severity: alertData.severity || 'HIGH',
-                ruleId: alertData.ruleId || 'RULE-HEURISTIC',
-                triggerTxnId: alertData.triggerTxnId || 'N/A',
-                flaggedEntity: alertData.flaggedEntity || 'Unspecified',
-                anomalyScore: alertData.anomalyScore || '0.85 / 1.00',
+                id: generateNextAlertId(),
+                title: String(alertData.title || 'Security Anomaly Detected'),
+                description: String(alertData.description || 'Transaction triggered fraud heuristic evaluation.'),
+                severity: VALID_SEVERITIES.includes(severity) ? severity : 'HIGH',
+                ruleId: String(alertData.ruleId || 'RULE-HEURISTIC'),
+                triggerTxnId: String(alertData.triggerTxnId || 'N/A'),
+                flaggedEntity: String(alertData.flaggedEntity || 'Unspecified'),
+                anomalyScore: String(alertData.anomalyScore || '0.85 / 1.00'),
                 timestamp: alertData.timestamp || new Date().toISOString(),
-                status: 'UNRESOLVED'
+                status: 'UNRESOLVED',
+                resolvedAt: null
             };
 
             alertsList.unshift(alert);
@@ -125,29 +225,32 @@ const AlertManager = (function () {
         },
 
         getAllAlerts() {
-            if (alertsList.length === 0) loadState();
-            return alertsList;
+            ensureLoaded();
+            return alertsList.slice();
         },
 
         getUnresolvedAlerts() {
-            return this.getAllAlerts().filter(a => a.status === 'UNRESOLVED');
+            ensureLoaded();
+            return alertsList.filter(a => a.status === 'UNRESOLVED');
         },
 
         /**
-         * Calculate severity counts for dashboard and counters
+         * Dynamically calculate severity and resolution counters
+         * @returns {Object}
          */
         getAlertCounts() {
-            const alerts = this.getAllAlerts();
+            ensureLoaded();
             const counts = {
-                total: alerts.length,
+                total: alertsList.length,
                 unresolved: 0,
                 critical: 0,
                 high: 0,
                 medium: 0,
-                resolved: 14 // Baseline clean audit events
+                resolved: 0
             };
 
-            alerts.forEach(a => {
+            for (let i = 0; i < alertsList.length; i++) {
+                const a = alertsList[i];
                 if (a.status === 'UNRESOLVED') {
                     counts.unresolved++;
                     const s = (a.severity || '').toUpperCase();
@@ -157,19 +260,20 @@ const AlertManager = (function () {
                 } else {
                     counts.resolved++;
                 }
-            });
+            }
 
             return counts;
         },
 
         /**
-         * Mark an alert as resolved
-         * @param {string} alertId 
+         * Mark an alert as RESOLVED
+         * @param {string} alertId
          * @returns {boolean}
          */
         resolveAlert(alertId) {
-            const alert = this.getAllAlerts().find(a => a.id === alertId);
-            if (!alert) return false;
+            ensureLoaded();
+            const alert = alertsList.find(a => a.id === alertId);
+            if (!alert || alert.status === 'RESOLVED') return false;
             alert.status = 'RESOLVED';
             alert.resolvedAt = new Date().toISOString();
             saveState();
@@ -177,11 +281,12 @@ const AlertManager = (function () {
         },
 
         /**
-         * Dismiss / remove an alert
-         * @param {string} alertId 
+         * Dismiss / remove an alert permanently
+         * @param {string} alertId
          * @returns {boolean}
          */
         dismissAlert(alertId) {
+            ensureLoaded();
             const initialLen = alertsList.length;
             alertsList = alertsList.filter(a => a.id !== alertId);
             const removed = alertsList.length < initialLen;
@@ -193,18 +298,17 @@ const AlertManager = (function () {
 
         resetDefaults() {
             localStorage.removeItem(STORAGE_KEY);
-            loadState();
+            isLoaded = false;
+            seedDefaults();
             return true;
         }
     };
 })();
 
-// Global export for browser & Node environments
+// Global export for browser and Node test environments
 if (typeof window !== 'undefined') {
     window.AlertManager = AlertManager;
 }
 if (typeof globalThis !== 'undefined') {
     globalThis.AlertManager = AlertManager;
 }
-
-console.log('[System Init] alerts.js loaded (Stage 4 Fully Implemented)');

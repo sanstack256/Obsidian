@@ -1,7 +1,7 @@
 /* ==========================================================================
-   Intelligent Banking Transaction Management & Fraud Alert System
-   STAGE 1: Common Frontend Foundation & Design System
-   Color Scheme: Modern Black & Orange Fintech Theme
+   OBSIDIAN — Intelligent Banking Transaction Management & Fraud Alert System
+   Design System & Component Stylesheet
+   Color Scheme: Black, Charcoal, Orange & White Fintech Theme
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
@@ -11,6 +11,7 @@
     /* Brand Theme Colors */
     --primary-black: #111111;
     --secondary-black: #1C1C1C;
+    --dark-surface: #242424;
     --card-background: #FFFFFF;
     --main-background: #F5F5F5;
     
@@ -1982,7 +1983,7 @@ input:checked + .slider:before {
 
 
 /* ==========================================================================
-   15. STAGE 2: TRANSACTION MANAGEMENT & MODAL STYLES
+   15. TRANSACTION MANAGEMENT & MODAL STYLES
    ========================================================================== */
 
 /* Action Button in Transaction History */
@@ -2201,7 +2202,7 @@ input:checked + .slider:before {
 }
 
 /* ==========================================================================
-   16. STAGE 3: DATA STRUCTURES & ALGORITHMS STYLES
+   16. DATA STRUCTURES & ALGORITHMS STYLES
    ========================================================================== */
 
 /* Badge for REVERSED Status */
@@ -2431,7 +2432,7 @@ input:checked + .slider:before {
 }
 
 /* ==========================================================================
-   17. STAGE 4: BLACKLIST CHIPS & SET ADT VISUAL STYLES
+   17. BLACKLIST CHIPS, SETTINGS PANELS & ACCESSIBILITY POLISH
    ========================================================================== */
 
 .blacklist-chip {
@@ -2461,9 +2462,60 @@ input:checked + .slider:before {
     color: #E11D48;
     background: transparent;
     border: none;
-    padding: 0;
+    padding: 0 2px;
 }
 
 .blacklist-chip-del:hover {
     color: #9F1239;
+}
+
+/* Keyboard Focus Accessibility */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--primary-orange);
+    outline-offset: 2px;
+}
+
+/* Settings Tab Panels */
+.settings-panel {
+    display: none;
+}
+
+.settings-panel.active {
+    display: block;
+}
+
+/* Resolved Alert Card State */
+.alert-full-card.resolved-card {
+    opacity: 0.85;
+    border-left-color: var(--success);
+}
+
+/* Pagination Disabled State */
+.page-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+/* Account External Beneficiary Badge */
+.account-type-badge.external {
+    background: #F3F4F6;
+    color: #374151;
+}
+
+/* Custom Destination Input Wrapper */
+.custom-destination-box {
+    margin-top: 10px;
+    padding: 12px;
+    background: #FFF9F3;
+    border: 1px dashed #FFCC80;
+    border-radius: var(--radius-md);
+}
+
+.hidden {
+    display: none !important;
 }

@@ -1,161 +1,58 @@
 /**
  * ==============================================================================
  * OBSIDIAN — Intelligent Banking Transaction Management & Fraud Alert System
- * STAGE 4: MASTER TRANSACTION MODULE & UNIFIED DATA STRUCTURE INTEGRATION
- * 
- * Assigned Role: Member 1 (Integration Lead)
+ * Transaction Ledger, Manual Algorithms & Undo Controller
+ *
  * Responsibilities:
- * - Unifies Array, Stack, Queue, Hash Map, Linked List, and Set
- * - Orchestrates transaction flow through TransactionProcessor pipeline
- * - Maintains sorting (Bubble, Selection, Date) & searching (Linear Search)
- * - Single source of truth for accounts and transactions
+ * - Owns the master transaction Array ledger (O(1) amortized append via push)
+ * - Owns the LIFO TransactionStack for safe session-level transaction undo
+ * - Coordinates deposit, withdrawal, and transfer requests via TransactionProcessor
+ * - Implements manual academic algorithms (Bubble Sort, Selection Sort, Date Sort, Linear Search)
+ * - Validates and persists ledger and undo state in browser localStorage
  * ==============================================================================
  */
 
 var TransactionModule = (function () {
     const STORAGE_KEY_TXNS = 'obsidian_transactions_v1';
     const STORAGE_KEY_UNDO_STACK = 'obsidian_undo_stack_v1';
+    const VALID_TYPES = ['DEPOSIT', 'WITHDRAWAL', 'TRANSFER'];
+    const VALID_STATUSES = ['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'FLAGGED', 'REVERSED'];
+
+    // Core Data Structures managed by this module
+    let transactionsCache = [];    // DATA STRUCTURE: Array (chronological oldest -> newest)
+    let undoStack = null;          // DATA STRUCTURE: Stack (LIFO)
+    let isLoaded = false;
 
     /**
-     * Initial seed transactions matching baseline metrics:
-     * 128 Total, 119 Completed, 9 Failed/Pending/Flagged
+     * Generate coherent historical sample ledger (TXN001 -> TXN128) in chronological order.
+     * Note: Historical sample records are separated from the live session Undo Stack so
+     * initial account balances cannot be corrupted by reversing historical demo entries.
      */
     function generateSeedTransactions() {
-        const transactions = [
-            {
-                id: 'TXN128',
-                fromAccount: null,
-                toAccount: 'ACC101',
-                type: 'DEPOSIT',
-                amount: 125000,
-                description: 'Salary Direct Deposit - Apex Corp',
-                status: 'COMPLETED',
-                timestamp: '2026-11-09T10:30:00.000Z',
-                isFraud: false,
-                fraudReasons: []
-            },
-            {
-                id: 'TXN127',
-                fromAccount: 'ACC101',
-                toAccount: null,
-                type: 'WITHDRAWAL',
-                amount: 4599,
-                description: 'Cloud Server Subscription Renewal',
-                status: 'COMPLETED',
-                timestamp: '2026-11-08T16:15:00.000Z',
-                isFraud: false,
-                fraudReasons: []
-            },
-            {
-                id: 'TXN126',
-                fromAccount: 'ACC101',
-                toAccount: 'ACC103',
-                type: 'TRANSFER',
-                amount: 15000,
-                description: 'Transfer to Rahul Sharma (HDFC)',
-                status: 'PENDING',
-                timestamp: '2026-11-08T13:20:00.000Z',
-                isFraud: false,
-                fraudReasons: []
-            },
-            {
-                id: 'TXN125',
-                fromAccount: 'ACC101',
-                toAccount: null,
-                type: 'WITHDRAWAL',
-                amount: 10000,
-                description: 'ATM Cash Withdrawal (City Center)',
-                status: 'COMPLETED',
-                timestamp: '2026-11-07T18:45:00.000Z',
-                isFraud: false,
-                fraudReasons: []
-            },
-            {
-                id: 'TXN124',
-                fromAccount: 'ACC101',
-                toAccount: 'ACC9921',
-                type: 'TRANSFER',
-                amount: 85000,
-                description: 'Transfer to Flagged Beneficiary (AML Blacklist)',
-                status: 'FAILED',
-                timestamp: '2026-11-06T20:12:00.000Z',
-                isFraud: true,
-                fraudReasons: ['Target account in AML Blacklist Set']
-            },
-            {
-                id: 'TXN123',
-                fromAccount: null,
-                toAccount: 'ACC101',
-                type: 'DEPOSIT',
-                amount: 1450,
-                description: 'UPI Merchant Refund - Order #8821',
-                status: 'COMPLETED',
-                timestamp: '2026-11-05T11:05:00.000Z',
-                isFraud: false,
-                fraudReasons: []
-            },
-            {
-                id: 'TXN122',
-                fromAccount: 'ACC101',
-                toAccount: null,
-                type: 'WITHDRAWAL',
-                amount: 3820,
-                description: 'Electric Utility Bill Payment',
-                status: 'COMPLETED',
-                timestamp: '2026-11-04T15:22:00.000Z',
-                isFraud: false,
-                fraudReasons: []
-            },
-            {
-                id: 'TXN121',
-                fromAccount: null,
-                toAccount: 'ACC101',
-                type: 'DEPOSIT',
-                amount: 45000,
-                description: 'Client Project Milestone Escrow',
-                status: 'COMPLETED',
-                timestamp: '2026-11-03T09:40:00.000Z',
-                isFraud: false,
-                fraudReasons: []
-            },
-            {
-                id: 'TXN120',
-                fromAccount: 'ACC102',
-                toAccount: 'ACC103',
-                type: 'TRANSFER',
-                amount: 22000,
-                description: 'Vendor Logistics Retainer Payment',
-                status: 'COMPLETED',
-                timestamp: '2026-11-02T14:10:00.000Z',
-                isFraud: false,
-                fraudReasons: []
-            },
-            {
-                id: 'TXN119',
-                fromAccount: 'ACC101',
-                toAccount: 'ACC9921',
-                type: 'TRANSFER',
-                amount: 150000,
-                description: 'High-Value Transfer Flagged by Heuristic',
-                status: 'FLAGGED',
-                timestamp: '2026-11-01T17:35:00.000Z',
-                isFraud: true,
-                fraudReasons: ['Exceeded 80% daily single-transfer threshold']
-            }
-        ];
-
-        // 118 historical records down to 001
+        const transactions = [];
         const types = ['DEPOSIT', 'WITHDRAWAL', 'TRANSFER'];
-        for (let i = 118; i >= 1; i--) {
+        const now = Date.now();
+
+        // Historical entries TXN001 through TXN118 (oldest -> newest)
+        for (let i = 1; i <= 118; i++) {
             const padId = `TXN${String(i).padStart(3, '0')}`;
             const type = types[i % 3];
             let status = 'COMPLETED';
-            if (i === 50) status = 'PENDING';
-            else if (i === 12 || i === 33 || i === 90) status = 'FAILED';
-            else if (i === 60 || i === 105) status = 'FLAGGED';
+            let fraudReasons = [];
+
+            if (i === 50) {
+                status = 'PENDING';
+            } else if (i === 12 || i === 33 || i === 90) {
+                status = 'FAILED';
+            } else if (i === 60 || i === 105) {
+                status = 'FLAGGED';
+                fraudReasons = i === 105
+                    ? ['Rapid successive velocity anomaly detected']
+                    : ['Unusual channel activity flagged for review'];
+            }
 
             const daysAgo = 10 + Math.floor((119 - i) * 1.5);
-            const date = new Date(Date.now() - daysAgo * 86400000);
+            const date = new Date(now - daysAgo * 86400000);
 
             transactions.push({
                 id: padId,
@@ -167,80 +64,303 @@ var TransactionModule = (function () {
                 status: status,
                 timestamp: date.toISOString(),
                 isFraud: status === 'FLAGGED',
-                fraudReasons: status === 'FLAGGED' ? ['Historical pattern alert'] : []
+                fraudReasons: fraudReasons,
+                isHistorical: true,
+                reversedAt: null
             });
+        }
+
+        // Featured recent historical entries TXN119 through TXN128 (chronological)
+        const recentHistorical = [
+            {
+                id: 'TXN119',
+                fromAccount: 'ACC101',
+                toAccount: 'ACC9921',
+                type: 'TRANSFER',
+                amount: 150000,
+                description: 'High-Value Transfer Flagged by Heuristic',
+                status: 'FLAGGED',
+                timestamp: new Date(now - 9 * 86400000).toISOString(),
+                isFraud: true,
+                fraudReasons: ['Exceeded single-transaction threshold of ₹1,00,000'],
+                isHistorical: true,
+                reversedAt: null
+            },
+            {
+                id: 'TXN120',
+                fromAccount: 'ACC102',
+                toAccount: 'ACC103',
+                type: 'TRANSFER',
+                amount: 22000,
+                description: 'Vendor Logistics Retainer Payment',
+                status: 'COMPLETED',
+                timestamp: new Date(now - 8 * 86400000).toISOString(),
+                isFraud: false,
+                fraudReasons: [],
+                isHistorical: true,
+                reversedAt: null
+            },
+            {
+                id: 'TXN121',
+                fromAccount: null,
+                toAccount: 'ACC101',
+                type: 'DEPOSIT',
+                amount: 45000,
+                description: 'Client Project Milestone Escrow',
+                status: 'COMPLETED',
+                timestamp: new Date(now - 7 * 86400000).toISOString(),
+                isFraud: false,
+                fraudReasons: [],
+                isHistorical: true,
+                reversedAt: null
+            },
+            {
+                id: 'TXN122',
+                fromAccount: 'ACC101',
+                toAccount: null,
+                type: 'WITHDRAWAL',
+                amount: 3820,
+                description: 'Electric Utility Bill Payment',
+                status: 'COMPLETED',
+                timestamp: new Date(now - 6 * 86400000).toISOString(),
+                isFraud: false,
+                fraudReasons: [],
+                isHistorical: true,
+                reversedAt: null
+            },
+            {
+                id: 'TXN123',
+                fromAccount: null,
+                toAccount: 'ACC101',
+                type: 'DEPOSIT',
+                amount: 1450,
+                description: 'UPI Merchant Refund - Order #8821',
+                status: 'COMPLETED',
+                timestamp: new Date(now - 5 * 86400000).toISOString(),
+                isFraud: false,
+                fraudReasons: [],
+                isHistorical: true,
+                reversedAt: null
+            },
+            {
+                id: 'TXN124',
+                fromAccount: 'ACC101',
+                toAccount: 'ACC9921',
+                type: 'TRANSFER',
+                amount: 85000,
+                description: 'Transfer to Flagged Beneficiary (AML Blacklist)',
+                status: 'FAILED',
+                timestamp: new Date(now - 4 * 86400000).toISOString(),
+                isFraud: true,
+                fraudReasons: ['Target account is listed in the AML blacklist Set'],
+                isHistorical: true,
+                reversedAt: null
+            },
+            {
+                id: 'TXN125',
+                fromAccount: 'ACC101',
+                toAccount: null,
+                type: 'WITHDRAWAL',
+                amount: 10000,
+                description: 'ATM Cash Withdrawal (City Center)',
+                status: 'COMPLETED',
+                timestamp: new Date(now - 3 * 86400000).toISOString(),
+                isFraud: false,
+                fraudReasons: [],
+                isHistorical: true,
+                reversedAt: null
+            },
+            {
+                id: 'TXN126',
+                fromAccount: 'ACC101',
+                toAccount: 'ACC103',
+                type: 'TRANSFER',
+                amount: 15000,
+                description: 'Transfer to Rahul Sharma (HDFC)',
+                status: 'PENDING',
+                timestamp: new Date(now - 2 * 86400000).toISOString(),
+                isFraud: false,
+                fraudReasons: [],
+                isHistorical: true,
+                reversedAt: null
+            },
+            {
+                id: 'TXN127',
+                fromAccount: 'ACC101',
+                toAccount: null,
+                type: 'WITHDRAWAL',
+                amount: 4599,
+                description: 'Cloud Server Subscription Renewal',
+                status: 'COMPLETED',
+                timestamp: new Date(now - 1 * 86400000).toISOString(),
+                isFraud: false,
+                fraudReasons: [],
+                isHistorical: true,
+                reversedAt: null
+            },
+            {
+                id: 'TXN128',
+                fromAccount: null,
+                toAccount: 'ACC101',
+                type: 'DEPOSIT',
+                amount: 125000,
+                description: 'Salary Direct Deposit - Apex Corp',
+                status: 'COMPLETED',
+                timestamp: new Date(now - 4 * 3600000).toISOString(),
+                isFraud: false,
+                fraudReasons: [],
+                isHistorical: true,
+                reversedAt: null
+            }
+        ];
+
+        for (let i = 0; i < recentHistorical.length; i++) {
+            transactions.push(recentHistorical[i]);
         }
 
         return transactions;
     }
 
-    function generateSeedUndoStack() {
-        return [
-            {
-                transactionId: 'TXN123',
-                type: 'DEPOSIT',
-                accountId: 'ACC101',
-                amount: 1450,
-                timestamp: '2026-11-05T11:05:00.000Z'
-            },
-            {
-                transactionId: 'TXN125',
-                type: 'WITHDRAWAL',
-                accountId: 'ACC101',
-                amount: 10000,
-                timestamp: '2026-11-07T18:45:00.000Z'
-            },
-            {
-                transactionId: 'TXN127',
-                type: 'WITHDRAWAL',
-                accountId: 'ACC101',
-                amount: 4599,
-                timestamp: '2026-11-08T16:15:00.000Z'
-            },
-            {
-                transactionId: 'TXN128',
-                type: 'DEPOSIT',
-                accountId: 'ACC101',
-                amount: 125000,
-                timestamp: '2026-11-09T10:30:00.000Z'
-            }
-        ];
+    function normalizeTransaction(raw) {
+        if (!raw || typeof raw !== 'object' || !raw.id) return null;
+        const type = String(raw.type || '').toUpperCase();
+        const status = String(raw.status || 'COMPLETED').toUpperCase();
+        const amount = Number(raw.amount);
+
+        if (!VALID_TYPES.includes(type) || !Number.isFinite(amount) || amount <= 0) {
+            return null;
+        }
+
+        return {
+            id: String(raw.id).trim(),
+            fromAccount: raw.fromAccount ? String(raw.fromAccount).trim().toUpperCase() : null,
+            toAccount: raw.toAccount ? String(raw.toAccount).trim().toUpperCase() : null,
+            type: type,
+            amount: Math.round(amount * 100) / 100,
+            description: String(raw.description || `${type} transaction`).trim(),
+            status: VALID_STATUSES.includes(status) ? status : 'COMPLETED',
+            timestamp: raw.timestamp && !isNaN(new Date(raw.timestamp).getTime())
+                ? raw.timestamp
+                : new Date().toISOString(),
+            isFraud: Boolean(raw.isFraud),
+            fraudReasons: Array.isArray(raw.fraudReasons) ? raw.fraudReasons.map(String) : [],
+            isHistorical: Boolean(raw.isHistorical),
+            reversedAt: raw.reversedAt || null
+        };
     }
 
-    // Core Data Structures in this module:
-    let transactionsCache = null;  // DATA STRUCTURE: Array
-    let undoStack = null;          // DATA STRUCTURE: Stack (LIFO)
+    function createStackInstance(items = []) {
+        if (typeof TransactionStack !== 'undefined') {
+            return new TransactionStack(items);
+        }
+        throw new Error('[TransactionModule] TransactionStack class must be loaded before transactions.js');
+    }
+
+    /**
+     * Validate undo stack entries against actual COMPLETED transactions in the ledger
+     */
+    function sanitizeUndoStackItems(rawItems, txns) {
+        if (!Array.isArray(rawItems)) return [];
+        const txnById = {};
+        for (let i = 0; i < txns.length; i++) {
+            txnById[txns[i].id] = txns[i];
+        }
+
+        const seen = new Set();
+        const valid = [];
+
+        for (let i = 0; i < rawItems.length; i++) {
+            const item = rawItems[i];
+            if (!item || typeof item !== 'object' || !item.transactionId) continue;
+            if (seen.has(item.transactionId)) continue;
+
+            const ledgerTxn = txnById[item.transactionId];
+            if (!ledgerTxn || ledgerTxn.status !== 'COMPLETED' || ledgerTxn.isFraud || ledgerTxn.isHistorical) {
+                continue;
+            }
+
+            const amount = Number(item.amount);
+            const type = String(item.type || ledgerTxn.type).toUpperCase();
+            if (!VALID_TYPES.includes(type) || !Number.isFinite(amount) || amount <= 0) {
+                continue;
+            }
+
+            seen.add(item.transactionId);
+            valid.push({
+                transactionId: ledgerTxn.id,
+                type: type,
+                accountId: item.accountId ? String(item.accountId).toUpperCase() : (ledgerTxn.toAccount || ledgerTxn.fromAccount || null),
+                fromAccountId: item.fromAccountId ? String(item.fromAccountId).toUpperCase() : ledgerTxn.fromAccount,
+                toAccountId: item.toAccountId ? String(item.toAccountId).toUpperCase() : ledgerTxn.toAccount,
+                amount: Math.round(amount * 100) / 100,
+                timestamp: item.timestamp || ledgerTxn.timestamp
+            });
+        }
+
+        return valid;
+    }
+
+    function seedDefaults() {
+        transactionsCache = generateSeedTransactions();
+        // Start session Undo Stack empty so historical sample entries cannot distort initial balances
+        undoStack = createStackInstance([]);
+        isLoaded = true;
+        saveTransactions();
+        saveUndoStack();
+    }
 
     function loadState() {
         try {
-            // 1. Transactions Array
+            // 1. Load & validate Transactions Array
             const storedTxns = localStorage.getItem(STORAGE_KEY_TXNS);
-            if (storedTxns) {
-                transactionsCache = JSON.parse(storedTxns);
-            } else {
+            if (storedTxns === null) {
                 transactionsCache = generateSeedTransactions();
                 saveTransactions();
-            }
-
-            // 2. Undo Stack
-            const StackClass = typeof TransactionStack !== 'undefined'
-                ? TransactionStack
-                : class { constructor(a = []) { this.items = [...a]; } push(i) { this.items.push(i); } pop() { return this.items.pop(); } peek() { return this.items[this.items.length-1]; } isEmpty() { return this.items.length === 0; } size() { return this.items.length; } clear() { this.items = []; } toArray() { return [...this.items]; } };
-
-            const storedStack = localStorage.getItem(STORAGE_KEY_UNDO_STACK);
-            if (storedStack) {
-                undoStack = new StackClass(JSON.parse(storedStack));
             } else {
-                undoStack = new StackClass(generateSeedUndoStack());
-                saveUndoStack();
+                const parsedTxns = JSON.parse(storedTxns);
+                if (!Array.isArray(parsedTxns)) {
+                    console.warn('[TransactionModule] Malformed transactions payload; restoring defaults.');
+                    transactionsCache = generateSeedTransactions();
+                    saveTransactions();
+                } else {
+                    const seenIds = new Set();
+                    const cleaned = [];
+                    for (let i = 0; i < parsedTxns.length; i++) {
+                        const normalized = normalizeTransaction(parsedTxns[i]);
+                        if (normalized && !seenIds.has(normalized.id)) {
+                            seenIds.add(normalized.id);
+                            cleaned.push(normalized);
+                        }
+                    }
+                    transactionsCache = cleaned;
+                }
             }
+
+            // 2. Load & validate Undo Stack against loaded ledger
+            const storedStack = localStorage.getItem(STORAGE_KEY_UNDO_STACK);
+            if (storedStack === null) {
+                undoStack = createStackInstance([]);
+                saveUndoStack();
+            } else {
+                const parsedStack = JSON.parse(storedStack);
+                const validItems = sanitizeUndoStackItems(parsedStack, transactionsCache);
+                undoStack = createStackInstance(validItems);
+                // Re-persist if stale/invalid entries were pruned
+                if (!Array.isArray(parsedStack) || validItems.length !== parsedStack.length) {
+                    saveUndoStack();
+                }
+            }
+
+            isLoaded = true;
         } catch (e) {
-            console.error('[TransactionModule] Error loading state:', e);
-            transactionsCache = generateSeedTransactions();
-            const StackClass = typeof TransactionStack !== 'undefined' ? TransactionStack : Array;
-            undoStack = new StackClass(generateSeedUndoStack());
-            saveTransactions();
-            saveUndoStack();
+            console.error('[TransactionModule] Error loading persisted state, restoring defaults:', e);
+            seedDefaults();
+        }
+    }
+
+    function ensureLoaded() {
+        if (!isLoaded) {
+            loadState();
         }
     }
 
@@ -262,37 +382,53 @@ var TransactionModule = (function () {
         }
     }
 
+    function appendTransactionToLedger(txn) {
+        if (!txn || !txn.id) return false;
+        // Prevent duplicate transaction IDs in the master Array
+        for (let i = 0; i < transactionsCache.length; i++) {
+            if (transactionsCache[i].id === txn.id) {
+                return false;
+            }
+        }
+        // O(1) amortized append to Array tail
+        transactionsCache.push(txn);
+        saveTransactions();
+        return true;
+    }
+
     function generateNextTxnId() {
+        ensureLoaded();
         let maxNum = 128;
-        if (transactionsCache && transactionsCache.length > 0) {
-            transactionsCache.forEach(txn => {
-                const match = txn.id.match(/TXN-?(\d+)/);
-                if (match) {
-                    const num = parseInt(match[1], 10);
-                    if (!isNaN(num) && num > maxNum) {
-                        maxNum = num;
-                    }
+        for (let i = 0; i < transactionsCache.length; i++) {
+            const match = String(transactionsCache[i].id || '').match(/TXN-?(\d+)/);
+            if (match) {
+                const num = parseInt(match[1], 10);
+                if (!isNaN(num) && num > maxNum) {
+                    maxNum = num;
                 }
-            });
+            }
         }
         return `TXN${maxNum + 1}`;
     }
 
     function formatINR(amount) {
-        if (isNaN(amount) || amount === null || amount === undefined) {
+        const num = Number(amount);
+        if (!Number.isFinite(num)) {
             return '₹0';
         }
+        const hasDecimals = Math.abs(num % 1) > 0.001;
         return new Intl.NumberFormat('en-IN', {
             style: 'currency',
             currency: 'INR',
-            maximumFractionDigits: 0
-        }).format(amount);
+            minimumFractionDigits: hasDecimals ? 2 : 0,
+            maximumFractionDigits: hasDecimals ? 2 : 0
+        }).format(num);
     }
 
     function formatDateTime(isoString) {
         if (!isoString) return 'N/A';
         const d = new Date(isoString);
-        if (isNaN(d.getTime())) return isoString;
+        if (isNaN(d.getTime())) return String(isoString);
         return d.toLocaleDateString('en-US', {
             month: 'short',
             day: '2-digit',
@@ -304,10 +440,17 @@ var TransactionModule = (function () {
         });
     }
 
-    /* --- Manual Academic Sorting & Searching Implementations --- */
+    /* ==========================================================================
+       MANUAL ACADEMIC SORTING & SEARCHING ALGORITHMS (No Array.prototype.sort)
+       ========================================================================== */
 
+    /**
+     * Bubble Sort — Amount Ascending (Low -> High)
+     * Time Complexity: O(n^2) worst/average, O(n) best (early-exit swapped flag)
+     * Space Complexity: O(n) non-mutating copy
+     */
     function bubbleSortAmountAscending(arr) {
-        const list = [...arr];
+        const list = Array.isArray(arr) ? arr.slice() : [];
         const n = list.length;
         for (let i = 0; i < n - 1; i++) {
             let swapped = false;
@@ -324,8 +467,13 @@ var TransactionModule = (function () {
         return list;
     }
 
+    /**
+     * Selection Sort — Amount Descending (High -> Low)
+     * Time Complexity: O(n^2)
+     * Space Complexity: O(n) non-mutating copy
+     */
     function selectionSortAmountDescending(arr) {
-        const list = [...arr];
+        const list = Array.isArray(arr) ? arr.slice() : [];
         const n = list.length;
         for (let i = 0; i < n - 1; i++) {
             let maxIndex = i;
@@ -343,14 +491,17 @@ var TransactionModule = (function () {
         return list;
     }
 
+    /**
+     * Manual Bubble Sort — Timestamp Descending (Newest First)
+     */
     function sortDateNewestFirst(arr) {
-        const list = [...arr];
+        const list = Array.isArray(arr) ? arr.slice() : [];
         const n = list.length;
         for (let i = 0; i < n - 1; i++) {
             let swapped = false;
             for (let j = 0; j < n - i - 1; j++) {
-                const timeA = new Date(list[j].timestamp).getTime();
-                const timeB = new Date(list[j + 1].timestamp).getTime();
+                const timeA = new Date(list[j].timestamp).getTime() || 0;
+                const timeB = new Date(list[j + 1].timestamp).getTime() || 0;
                 if (timeA < timeB) {
                     const temp = list[j];
                     list[j] = list[j + 1];
@@ -363,14 +514,17 @@ var TransactionModule = (function () {
         return list;
     }
 
+    /**
+     * Manual Bubble Sort — Timestamp Ascending (Oldest First)
+     */
     function sortDateOldestFirst(arr) {
-        const list = [...arr];
+        const list = Array.isArray(arr) ? arr.slice() : [];
         const n = list.length;
         for (let i = 0; i < n - 1; i++) {
             let swapped = false;
             for (let j = 0; j < n - i - 1; j++) {
-                const timeA = new Date(list[j].timestamp).getTime();
-                const timeB = new Date(list[j + 1].timestamp).getTime();
+                const timeA = new Date(list[j].timestamp).getTime() || 0;
+                const timeB = new Date(list[j + 1].timestamp).getTime() || 0;
                 if (timeA > timeB) {
                     const temp = list[j];
                     list[j] = list[j + 1];
@@ -383,22 +537,29 @@ var TransactionModule = (function () {
         return list;
     }
 
+    /**
+     * Manual Linear Search — Scans transaction ID, description, account IDs, and amount
+     * Time Complexity: O(n)
+     */
     function linearSearchTransactions(query, transactionList) {
-        // Support flexible argument order (query, list) or (list, query)
         let actualQuery = query;
         let list = transactionList;
-        if (Array.isArray(query) && typeof transactionList === 'string') {
+
+        // Support (query, list) and (list, query) call signatures
+        if (Array.isArray(query) && (typeof transactionList === 'string' || transactionList === undefined)) {
             list = query;
-            actualQuery = transactionList;
+            actualQuery = transactionList || '';
         }
 
-        if (!list || !Array.isArray(list)) {
+        if (!Array.isArray(list)) {
+            ensureLoaded();
             list = transactionsCache;
         }
 
         if (!actualQuery || String(actualQuery).trim() === '') {
-            return [...list];
+            return list.slice();
         }
+
         const q = String(actualQuery).trim().toLowerCase();
         const results = [];
 
@@ -408,367 +569,451 @@ var TransactionModule = (function () {
             const matchDesc = txn.description && String(txn.description).toLowerCase().includes(q);
             const matchFrom = txn.fromAccount && String(txn.fromAccount).toLowerCase().includes(q);
             const matchTo = txn.toAccount && String(txn.toAccount).toLowerCase().includes(q);
+            const matchAmount = txn.amount !== undefined && String(txn.amount).includes(q);
 
-            if (matchId || matchDesc || matchFrom || matchTo) {
+            if (matchId || matchDesc || matchFrom || matchTo || matchAmount) {
                 results.push(txn);
             }
         }
+
         return results;
     }
 
     return {
-        init() {
-            // Initialize Member 2 and 3 modules
-            if (typeof AccountsModule !== 'undefined') AccountsModule.init();
-            if (typeof BlacklistManager !== 'undefined') BlacklistManager.init();
-            if (typeof AlertManager !== 'undefined') AlertManager.init();
-            if (typeof FraudDetectionEngine !== 'undefined') FraudDetectionEngine.init();
+        /**
+         * Initialize core modules in deterministic dependency order (guarded against double init)
+         * @param {boolean} forceReload
+         */
+        init(forceReload = false) {
+            if (typeof AccountsModule !== 'undefined') AccountsModule.init(forceReload);
+            if (typeof BlacklistManager !== 'undefined') BlacklistManager.init(forceReload);
+            if (typeof AlertManager !== 'undefined') AlertManager.init(forceReload);
+            if (typeof FraudDetectionEngine !== 'undefined') FraudDetectionEngine.init(forceReload);
             if (typeof TransactionProcessor !== 'undefined') TransactionProcessor.init();
 
-            loadState();
+            if (!isLoaded || forceReload) {
+                loadState();
+            }
 
-            // Synchronize Linked List audit trail
             if (typeof TransactionProcessor !== 'undefined') {
                 TransactionProcessor.syncAuditLedger(transactionsCache);
             }
-
-            console.log(`[TransactionModule] Stage 4 Master integration ready. Transactions: ${transactionsCache.length}, Undo Stack: ${undoStack.size()}.`);
         },
 
         getAccounts() {
-            if (typeof AccountsModule !== 'undefined') {
-                return AccountsModule.getAllAccounts();
-            }
-            return {};
+            return typeof AccountsModule !== 'undefined' ? AccountsModule.getAllAccounts() : {};
         },
 
         getAccount(id) {
-            if (typeof AccountsModule !== 'undefined') {
-                return AccountsModule.getAccount(id);
+            return typeof AccountsModule !== 'undefined' ? AccountsModule.getAccount(id) : null;
+        },
+
+        getAllTransactions() {
+            ensureLoaded();
+            return transactionsCache.slice();
+        },
+
+        getRecentTransactions(limit = 6) {
+            ensureLoaded();
+            return sortDateNewestFirst(transactionsCache).slice(0, limit);
+        },
+
+        getTransactionById(id) {
+            ensureLoaded();
+            for (let i = 0; i < transactionsCache.length; i++) {
+                if (transactionsCache[i].id === id) {
+                    return transactionsCache[i];
+                }
             }
             return null;
         },
 
-        getAllTransactions() {
-            if (!transactionsCache) loadState();
-            return transactionsCache;
-        },
-
-        getTransactionById(id) {
-            if (!transactionsCache) loadState();
-            return transactionsCache.find(t => t.id === id) || null;
-        },
-
         getUndoStack() {
-            if (!undoStack) loadState();
+            ensureLoaded();
             return undoStack;
+        },
+
+        /**
+         * Compute today's total outbound COMPLETED volume for an account
+         * @param {string} accountId
+         * @returns {number}
+         */
+        getAccountDailyUsage(accountId) {
+            ensureLoaded();
+            const cleanId = String(accountId || '').trim().toUpperCase();
+            if (!cleanId) return 0;
+
+            const todayStr = new Date().toISOString().slice(0, 10);
+            let used = 0;
+
+            for (let i = 0; i < transactionsCache.length; i++) {
+                const txn = transactionsCache[i];
+                if (
+                    txn.status === 'COMPLETED' &&
+                    txn.fromAccount === cleanId &&
+                    (txn.type === 'TRANSFER' || txn.type === 'WITHDRAWAL') &&
+                    String(txn.timestamp || '').slice(0, 10) === todayStr
+                ) {
+                    used += txn.amount;
+                }
+            }
+            return Math.round(used * 100) / 100;
+        },
+
+        /**
+         * Compute live dashboard metrics from real state
+         */
+        getDashboardStats() {
+            ensureLoaded();
+            let completed = 0;
+            let pending = 0;
+            let failed = 0;
+            let flagged = 0;
+            let reversed = 0;
+
+            for (let i = 0; i < transactionsCache.length; i++) {
+                const s = transactionsCache[i].status;
+                if (s === 'COMPLETED') completed++;
+                else if (s === 'PENDING') pending++;
+                else if (s === 'FAILED') failed++;
+                else if (s === 'FLAGGED') flagged++;
+                else if (s === 'REVERSED') reversed++;
+            }
+
+            const total = transactionsCache.length;
+            const successRate = total > 0 ? ((completed / total) * 100).toFixed(1) : '0.0';
+
+            const accounts = typeof AccountsModule !== 'undefined' ? AccountsModule.getAccountsList() : [];
+            let ownedTotalBalance = 0;
+            let ownedCount = 0;
+            for (let i = 0; i < accounts.length; i++) {
+                if (!accounts[i].isExternal) {
+                    ownedTotalBalance += accounts[i].balance;
+                    ownedCount++;
+                }
+            }
+
+            return {
+                total,
+                completed,
+                pending,
+                failed,
+                flagged,
+                reversed,
+                successRate,
+                ownedTotalBalance: Math.round(ownedTotalBalance * 100) / 100,
+                ownedCount
+            };
         },
 
         generateNextTxnId,
 
         /**
-         * Deposit operation routed through TransactionProcessor pipeline
+         * Deposit funds via TransactionProcessor pipeline
          */
         deposit(accountId, amount, description) {
-            const numericAmount = parseFloat(amount);
+            ensureLoaded();
+            const cleanId = accountId ? String(accountId).trim().toUpperCase() : null;
+            const numericAmount = Number(amount);
 
-            if (isNaN(numericAmount) || numericAmount <= 0) {
-                return { success: false, message: 'Deposit amount must be a valid number greater than zero.' };
+            if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+                return { success: false, message: 'Deposit amount must be a finite number greater than zero.' };
             }
 
-            const account = this.getAccount(accountId);
-            if (!account) {
-                return { success: false, message: `Account "${accountId}" not found.` };
-            }
-
+            const account = this.getAccount(cleanId);
             const txnId = generateNextTxnId();
-            const desc = description && description.trim().length > 0
-                ? description.trim()
-                : `Deposit to ${account.name} (${account.id})`;
+            const desc = description && String(description).trim().length > 0
+                ? String(description).trim()
+                : `Deposit to ${account ? account.name : cleanId} (${cleanId})`;
 
-            // Route through processing pipeline (Queue, Fraud Rules, Hash Map Accounts)
             const procResult = TransactionProcessor.process({
                 id: txnId,
                 type: 'DEPOSIT',
-                toAccount: accountId,
+                toAccount: cleanId,
                 amount: numericAmount,
                 description: desc
             });
 
-            // Store transaction in Array
-            transactionsCache.unshift(procResult.transaction);
-            saveTransactions();
+            if (procResult.validationError || !procResult.transaction) {
+                return {
+                    success: false,
+                    status: procResult.status || 'REJECTED',
+                    message: procResult.message
+                };
+            }
+
+            appendTransactionToLedger(procResult.transaction);
 
             if (procResult.status === 'COMPLETED') {
-                // Eligible for Undo: push to Stack
                 undoStack.push({
                     transactionId: txnId,
                     type: 'DEPOSIT',
-                    accountId: accountId,
-                    amount: numericAmount,
+                    accountId: cleanId,
+                    fromAccountId: null,
+                    toAccountId: cleanId,
+                    amount: procResult.transaction.amount,
                     timestamp: procResult.transaction.timestamp
                 });
                 saveUndoStack();
 
-                const updatedBal = this.getAccount(accountId).balance;
+                const updatedAccount = this.getAccount(cleanId);
+                const updatedBal = updatedAccount ? updatedAccount.balance : 0;
                 return {
                     success: true,
                     status: 'COMPLETED',
-                    message: `Successfully deposited ${formatINR(numericAmount)} into ${account.name} (${accountId}). New balance: ${formatINR(updatedBal)}.`,
+                    message: `Deposited ${formatINR(procResult.transaction.amount)} into ${updatedAccount ? updatedAccount.name : cleanId} (${cleanId}). New balance: ${formatINR(updatedBal)}.`,
                     transaction: procResult.transaction,
                     newBalance: updatedBal
                 };
-            } else {
-                return {
-                    success: false,
-                    status: procResult.status,
-                    message: procResult.message,
-                    transaction: procResult.transaction,
-                    alert: procResult.alert
-                };
             }
+
+            return {
+                success: false,
+                status: procResult.status,
+                message: procResult.message,
+                transaction: procResult.transaction,
+                alert: procResult.alert
+            };
         },
 
         /**
-         * Withdrawal operation routed through TransactionProcessor pipeline
+         * Withdraw funds via TransactionProcessor pipeline
          */
         withdraw(accountId, amount, description) {
-            const numericAmount = parseFloat(amount);
+            ensureLoaded();
+            const cleanId = accountId ? String(accountId).trim().toUpperCase() : null;
+            const numericAmount = Number(amount);
 
-            if (isNaN(numericAmount) || numericAmount <= 0) {
-                return { success: false, message: 'Withdrawal amount must be a valid number greater than zero.' };
+            if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+                return { success: false, message: 'Withdrawal amount must be a finite number greater than zero.' };
             }
 
-            const account = this.getAccount(accountId);
-            if (!account) {
-                return { success: false, message: `Account "${accountId}" not found.` };
-            }
-
-            if (numericAmount > account.balance) {
-                return {
-                    success: false,
-                    message: `Insufficient funds! Available balance in ${account.name} (${accountId}) is ${formatINR(account.balance)}, which cannot cover ${formatINR(numericAmount)}.`
-                };
-            }
-
+            const account = this.getAccount(cleanId);
             const txnId = generateNextTxnId();
-            const desc = description && description.trim().length > 0
-                ? description.trim()
-                : `Withdrawal from ${account.name} (${account.id})`;
+            const desc = description && String(description).trim().length > 0
+                ? String(description).trim()
+                : `Withdrawal from ${account ? account.name : cleanId} (${cleanId})`;
 
             const procResult = TransactionProcessor.process({
                 id: txnId,
                 type: 'WITHDRAWAL',
-                fromAccount: accountId,
+                fromAccount: cleanId,
                 amount: numericAmount,
                 description: desc
             });
 
-            transactionsCache.unshift(procResult.transaction);
-            saveTransactions();
+            if (procResult.validationError || !procResult.transaction) {
+                return {
+                    success: false,
+                    status: procResult.status || 'REJECTED',
+                    message: procResult.message
+                };
+            }
+
+            appendTransactionToLedger(procResult.transaction);
 
             if (procResult.status === 'COMPLETED') {
                 undoStack.push({
                     transactionId: txnId,
                     type: 'WITHDRAWAL',
-                    accountId: accountId,
-                    amount: numericAmount,
+                    accountId: cleanId,
+                    fromAccountId: cleanId,
+                    toAccountId: null,
+                    amount: procResult.transaction.amount,
                     timestamp: procResult.transaction.timestamp
                 });
                 saveUndoStack();
 
-                const updatedBal = this.getAccount(accountId).balance;
+                const updatedAccount = this.getAccount(cleanId);
+                const updatedBal = updatedAccount ? updatedAccount.balance : 0;
                 return {
                     success: true,
                     status: 'COMPLETED',
-                    message: `Successfully withdrew ${formatINR(numericAmount)} from ${account.name} (${accountId}). New balance: ${formatINR(updatedBal)}.`,
+                    message: `Withdrew ${formatINR(procResult.transaction.amount)} from ${updatedAccount ? updatedAccount.name : cleanId} (${cleanId}). New balance: ${formatINR(updatedBal)}.`,
                     transaction: procResult.transaction,
                     newBalance: updatedBal
                 };
-            } else {
-                return {
-                    success: false,
-                    status: procResult.status,
-                    message: procResult.message,
-                    transaction: procResult.transaction,
-                    alert: procResult.alert
-                };
             }
+
+            return {
+                success: false,
+                status: procResult.status,
+                message: procResult.message,
+                transaction: procResult.transaction,
+                alert: procResult.alert
+            };
         },
 
         /**
-         * Transfer operation routed through TransactionProcessor pipeline
+         * Transfer funds via TransactionProcessor pipeline (never creates ghost accounts)
          */
         transfer(fromAccountId, toAccountId, amount, description) {
-            const numericAmount = parseFloat(amount);
+            ensureLoaded();
+            const cleanFrom = fromAccountId ? String(fromAccountId).trim().toUpperCase() : null;
+            const cleanTo = toAccountId ? String(toAccountId).trim().toUpperCase() : null;
+            const numericAmount = Number(amount);
 
-            if (!fromAccountId || !toAccountId) {
-                return { success: false, message: 'Both sender and receiver accounts must be selected.' };
+            if (!cleanFrom || !cleanTo) {
+                return { success: false, message: 'Both sender and receiver accounts must be specified.' };
             }
 
-            if (fromAccountId === toAccountId) {
-                return { success: false, message: 'Source and destination accounts must be different. Cannot transfer to the same account.' };
+            if (cleanFrom === cleanTo) {
+                return { success: false, message: 'Source and destination accounts must be different.' };
             }
 
-            if (isNaN(numericAmount) || numericAmount <= 0) {
-                return { success: false, message: 'Transfer amount must be a valid number greater than zero.' };
-            }
-
-            const sender = this.getAccount(fromAccountId);
-            if (!sender) {
-                return { success: false, message: `Sender account "${fromAccountId}" not found.` };
-            }
-
-            // Ensure destination account exists in Hash Map or register as external
-            let receiver = this.getAccount(toAccountId);
-            if (!receiver && typeof AccountsModule !== 'undefined') {
-                receiver = {
-                    id: toAccountId,
-                    accountNumber: `EXT-${toAccountId.slice(-4) || '9999'}`,
-                    name: `Beneficiary (${toAccountId})`,
-                    type: 'External Account',
-                    balance: 0,
-                    currency: 'INR',
-                    status: 'Active',
-                    dailyLimit: 100000,
-                    ifsc: 'INTLEXTERNAL',
-                    branch: 'External Clearing'
-                };
-                AccountsModule.registerAccount(receiver);
-            }
-
-            if (numericAmount > sender.balance) {
-                return {
-                    success: false,
-                    message: `Insufficient balance! Sender account (${fromAccountId}) has ${formatINR(sender.balance)}, which cannot cover ${formatINR(numericAmount)}.`
-                };
+            if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+                return { success: false, message: 'Transfer amount must be a finite number greater than zero.' };
             }
 
             const txnId = generateNextTxnId();
-            const desc = description && description.trim().length > 0
-                ? description.trim()
-                : `Transfer from ${fromAccountId} to ${toAccountId}`;
+            const desc = description && String(description).trim().length > 0
+                ? String(description).trim()
+                : `Transfer from ${cleanFrom} to ${cleanTo}`;
 
             const procResult = TransactionProcessor.process({
                 id: txnId,
                 type: 'TRANSFER',
-                fromAccount: fromAccountId,
-                toAccount: toAccountId,
+                fromAccount: cleanFrom,
+                toAccount: cleanTo,
                 amount: numericAmount,
                 description: desc
             });
 
-            transactionsCache.unshift(procResult.transaction);
-            saveTransactions();
+            if (procResult.validationError || !procResult.transaction) {
+                return {
+                    success: false,
+                    status: procResult.status || 'REJECTED',
+                    message: procResult.message
+                };
+            }
+
+            appendTransactionToLedger(procResult.transaction);
 
             if (procResult.status === 'COMPLETED') {
                 undoStack.push({
                     transactionId: txnId,
                     type: 'TRANSFER',
-                    fromAccountId: fromAccountId,
-                    toAccountId: toAccountId,
-                    amount: numericAmount,
+                    accountId: cleanFrom,
+                    fromAccountId: cleanFrom,
+                    toAccountId: cleanTo,
+                    amount: procResult.transaction.amount,
                     timestamp: procResult.transaction.timestamp
                 });
                 saveUndoStack();
 
-                const senderBal = this.getAccount(fromAccountId).balance;
-                const receiverBal = this.getAccount(toAccountId).balance;
+                const sender = this.getAccount(cleanFrom);
+                const receiver = this.getAccount(cleanTo);
                 return {
                     success: true,
                     status: 'COMPLETED',
-                    message: `Successfully transferred ${formatINR(numericAmount)} from ${sender.name} (${fromAccountId}) to ${receiver.name} (${toAccountId}).`,
+                    message: `Transferred ${formatINR(procResult.transaction.amount)} from ${sender ? sender.name : cleanFrom} (${cleanFrom}) to ${receiver ? receiver.name : cleanTo} (${cleanTo}).`,
                     transaction: procResult.transaction,
-                    senderBalance: senderBal,
-                    receiverBalance: receiverBal
-                };
-            } else {
-                return {
-                    success: false,
-                    status: procResult.status,
-                    message: procResult.message,
-                    transaction: procResult.transaction,
-                    alert: procResult.alert
+                    senderBalance: sender ? sender.balance : 0,
+                    receiverBalance: receiver ? receiver.balance : 0
                 };
             }
+
+            return {
+                success: false,
+                status: procResult.status,
+                message: procResult.message,
+                transaction: procResult.transaction,
+                alert: procResult.alert
+            };
         },
 
         /**
-         * Undo operation popping LIFO action from Stack
+         * Undo the most recent reversible transaction using LIFO Stack
          */
         undoLastTransaction() {
+            ensureLoaded();
             if (!undoStack || undoStack.isEmpty()) {
-                return { success: false, message: 'Undo Stack is empty. No recent transactions to undo.' };
+                return { success: false, message: 'Undo Stack is empty. No reversible session transactions available.' };
             }
 
             const topAction = undoStack.peek();
-            const targetTxn = transactionsCache.find(t => t.id === topAction.transactionId);
+            const targetTxn = this.getTransactionById(topAction.transactionId);
 
             if (!targetTxn) {
                 undoStack.pop();
                 saveUndoStack();
-                return { success: false, message: `Transaction record ${topAction.transactionId} not found in ledger.` };
+                return { success: false, message: `Transaction ${topAction.transactionId} could not be found in the ledger.` };
             }
 
-            if (targetTxn.status === 'REVERSED') {
+            if (targetTxn.status !== 'COMPLETED' || targetTxn.isFraud) {
                 undoStack.pop();
                 saveUndoStack();
-                return { success: false, message: `Transaction ${topAction.transactionId} has already been reversed.` };
+                return {
+                    success: false,
+                    message: `Transaction ${topAction.transactionId} has status "${targetTxn.status}" and cannot be undone.`
+                };
             }
 
-            // Reverse balances via AccountsModule (Hash Map)
+            // Atomically reverse account balance mutations via AccountsModule
+            let reversalResult = { success: false, message: 'Unsupported transaction type for reversal.' };
+
             if (topAction.type === 'DEPOSIT') {
-                const account = this.getAccount(topAction.accountId);
-                if (!account) return { success: false, message: `Account ${topAction.accountId} not found.` };
+                const targetAccId = topAction.toAccountId || topAction.accountId;
+                const account = this.getAccount(targetAccId);
+                if (!account) {
+                    return { success: false, message: `Account ${targetAccId} not found.` };
+                }
                 if (account.balance < topAction.amount) {
                     return {
                         success: false,
-                        message: `Cannot undo deposit: Account ${account.name} balance (${formatINR(account.balance)}) is insufficient to deduct ${formatINR(topAction.amount)}.`
+                        message: `Cannot undo deposit: ${account.name} balance (${formatINR(account.balance)}) is insufficient to deduct ${formatINR(topAction.amount)}.`
                     };
                 }
-                AccountsModule.updateBalance(topAction.accountId, -topAction.amount);
-
+                reversalResult = AccountsModule.debit(targetAccId, topAction.amount);
             } else if (topAction.type === 'WITHDRAWAL') {
-                const account = this.getAccount(topAction.accountId);
-                if (!account) return { success: false, message: `Account ${topAction.accountId} not found.` };
-                AccountsModule.updateBalance(topAction.accountId, topAction.amount);
-
+                const targetAccId = topAction.fromAccountId || topAction.accountId;
+                reversalResult = AccountsModule.credit(targetAccId, topAction.amount);
             } else if (topAction.type === 'TRANSFER') {
-                const sender = this.getAccount(topAction.fromAccountId);
-                const receiver = this.getAccount(topAction.toAccountId);
-                if (!sender || !receiver) return { success: false, message: 'Transfer accounts could not be resolved for reversal.' };
+                const senderId = topAction.fromAccountId;
+                const receiverId = topAction.toAccountId;
+                const receiver = this.getAccount(receiverId);
+                if (!receiver) {
+                    return { success: false, message: `Receiver account ${receiverId} not found for reversal.` };
+                }
                 if (receiver.balance < topAction.amount) {
                     return {
                         success: false,
-                        message: `Cannot undo transfer: Receiver account (${receiver.name}) has insufficient balance (${formatINR(receiver.balance)}) to reverse ${formatINR(topAction.amount)}.`
+                        message: `Cannot undo transfer: ${receiver.name} balance (${formatINR(receiver.balance)}) is insufficient to return ${formatINR(topAction.amount)}.`
                     };
                 }
-                AccountsModule.updateBalance(topAction.fromAccountId, topAction.amount);
-                AccountsModule.updateBalance(topAction.toAccountId, -topAction.amount);
+                reversalResult = AccountsModule.transferAtomic(receiverId, senderId, topAction.amount);
             }
 
-            // Pop from Stack
+            if (!reversalResult.success) {
+                return { success: false, message: reversalResult.message || 'Balance reversal failed.' };
+            }
+
+            // Pop from Stack only after balance mutation succeeded
             undoStack.pop();
 
-            // Mark audit status as REVERSED
+            // Mark transaction as REVERSED without erasing audit record
             targetTxn.status = 'REVERSED';
             targetTxn.reversedAt = new Date().toISOString();
-            if (!targetTxn.description.includes('(REVERSED)')) {
+            if (!targetTxn.description.includes('[REVERSED]')) {
                 targetTxn.description += ' [REVERSED]';
             }
 
-            // Append reversal node to Linked List audit ledger
+            // Append reversal event node to Linked List audit trail
             if (typeof TransactionProcessor !== 'undefined') {
                 const auditLedger = TransactionProcessor.getAuditLedger();
                 if (auditLedger) {
                     auditLedger.append({
                         id: `REV-${targetTxn.id}`,
+                        fromAccount: targetTxn.toAccount,
+                        toAccount: targetTxn.fromAccount,
                         type: 'REVERSAL',
                         amount: topAction.amount,
                         targetId: targetTxn.id,
                         status: 'COMPLETED',
                         timestamp: targetTxn.reversedAt,
-                        description: `Reversal of ${targetTxn.id}`
+                        description: `Reversal of ${targetTxn.id}`,
+                        isFraud: false,
+                        fraudReasons: []
                     });
                 }
             }
@@ -778,19 +1023,22 @@ var TransactionModule = (function () {
 
             return {
                 success: true,
-                message: `Successfully reversed ${topAction.type} (${topAction.transactionId}) of ${formatINR(topAction.amount)}. Account balances restored.`,
+                message: `Reversed ${topAction.type} (${topAction.transactionId}) of ${formatINR(topAction.amount)}. Account balances restored.`,
                 transaction: targetTxn,
                 action: topAction
             };
         },
 
+        /**
+         * Search, filter, and manually sort transactions without mutating master ledger
+         */
         filterTransactions(query, typeFilter, statusFilter, sortBy = 'date-desc') {
-            if (!transactionsCache) loadState();
+            ensureLoaded();
 
             let filtered = linearSearchTransactions(query, transactionsCache);
 
-            const normalizedType = (typeFilter || 'all').toUpperCase();
-            const normalizedStatus = (statusFilter || 'all').toUpperCase();
+            const normalizedType = String(typeFilter || 'all').toUpperCase();
+            const normalizedStatus = String(statusFilter || 'all').toUpperCase();
 
             if (normalizedType !== 'ALL' || normalizedStatus !== 'ALL') {
                 const intermediate = [];
@@ -818,16 +1066,21 @@ var TransactionModule = (function () {
             }
         },
 
+        /**
+         * Reset all modules cleanly to consistent demo state
+         */
         resetDemoData() {
             localStorage.removeItem(STORAGE_KEY_TXNS);
             localStorage.removeItem(STORAGE_KEY_UNDO_STACK);
+            isLoaded = false;
 
             if (typeof AccountsModule !== 'undefined') AccountsModule.resetDefaults();
             if (typeof BlacklistManager !== 'undefined') BlacklistManager.resetDefaults();
             if (typeof AlertManager !== 'undefined') AlertManager.resetDefaults();
-            if (typeof FraudDetectionEngine !== 'undefined') FraudDetectionEngine.resetVelocity();
+            if (typeof FraudDetectionEngine !== 'undefined') FraudDetectionEngine.resetDefaults();
+            if (typeof TransactionProcessor !== 'undefined') TransactionProcessor.resetQueue();
 
-            loadState();
+            seedDefaults();
 
             if (typeof TransactionProcessor !== 'undefined') {
                 TransactionProcessor.syncAuditLedger(transactionsCache);
@@ -835,7 +1088,7 @@ var TransactionModule = (function () {
 
             return {
                 success: true,
-                message: 'All accounts, balances, transactions, blacklist, and alerts have been reset to default demo data.'
+                message: 'All accounts, transactions, undo stack, blacklist entries, alerts, and security settings have been restored to default demo state.'
             };
         },
 
@@ -849,12 +1102,10 @@ var TransactionModule = (function () {
     };
 })();
 
-// Global export for browser & Node environments
+// Global export for browser and Node test environments
 if (typeof window !== 'undefined') {
     window.TransactionModule = TransactionModule;
 }
 if (typeof globalThis !== 'undefined') {
     globalThis.TransactionModule = TransactionModule;
 }
-
-console.log('[System Init] transactions.js loaded (Stage 4 Master Integrated)');
