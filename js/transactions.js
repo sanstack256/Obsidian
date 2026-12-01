@@ -554,6 +554,29 @@ var TransactionModule = (function () {
     }
 
     /**
+     * Manual Bubble Sort — Transaction Type Alphabetical (DEPOSIT -> TRANSFER -> WITHDRAWAL)
+     */
+    function sortTypeAscending(arr) {
+        const list = Array.isArray(arr) ? arr.slice() : [];
+        const n = list.length;
+        for (let i = 0; i < n - 1; i++) {
+            let swapped = false;
+            for (let j = 0; j < n - i - 1; j++) {
+                const typeA = String(list[j].type || '').toUpperCase();
+                const typeB = String(list[j + 1].type || '').toUpperCase();
+                if (typeA > typeB) {
+                    const temp = list[j];
+                    list[j] = list[j + 1];
+                    list[j + 1] = temp;
+                    swapped = true;
+                }
+            }
+            if (!swapped) break;
+        }
+        return list;
+    }
+
+    /**
      * Manual Linear Search with exact record examination count
      * Time Complexity: O(n)
      */
@@ -1209,6 +1232,8 @@ var TransactionModule = (function () {
                     return selectionSortAmountDescending(filtered);
                 case 'date-asc':
                     return sortDateOldestFirst(filtered);
+                case 'type-asc':
+                    return sortTypeAscending(filtered);
                 case 'date-desc':
                 default:
                     return sortDateNewestFirst(filtered);
@@ -1247,6 +1272,7 @@ var TransactionModule = (function () {
         selectionSortAmountDescendingWithStats,
         sortDateNewestFirst,
         sortDateOldestFirst,
+        sortTypeAscending,
         linearSearchTransactions,
         linearSearchTransactionsWithStats,
         formatINR,

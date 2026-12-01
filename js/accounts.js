@@ -290,6 +290,17 @@ const AccountsModule = (function () {
     const accountsMap = new AccountHashMap(32);
     let isLoaded = false;
 
+    /**
+     * Integer paise helpers prevent IEEE-754 floating-point drift on INR arithmetic
+     */
+    function toPaise(rupees) {
+        return Math.round(Number(rupees) * 100);
+    }
+
+    function fromPaise(paise) {
+        return Math.round(paise) / 100;
+    }
+
     function normalizeAccountRecord(id, raw) {
         if (!raw || typeof raw !== 'object') return null;
         const cleanId = String(raw.id || id || '').trim().toUpperCase();
@@ -302,11 +313,11 @@ const AccountsModule = (function () {
             accountNumber: String(raw.accountNumber || `XXXX XXXX ${cleanId.slice(-4).padStart(4, '0')}`),
             name: String(raw.name || `Account ${cleanId}`).trim(),
             type: String(raw.type || 'Savings Account').trim(),
-            balance: Math.round(balance * 100) / 100,
+            balance: fromPaise(toPaise(balance)),
             currency: String(raw.currency || 'INR'),
             status: String(raw.status || 'Active'),
             dailyLimit: Number.isFinite(Number(raw.dailyLimit)) && Number(raw.dailyLimit) > 0
-                ? Number(raw.dailyLimit)
+                ? fromPaise(toPaise(raw.dailyLimit))
                 : 100000,
             ifsc: String(raw.ifsc || 'OBSD0000001').trim().toUpperCase(),
             branch: String(raw.branch || 'OBSIDIAN Digital Branch').trim(),
@@ -480,13 +491,17 @@ const AccountsModule = (function () {
             if (String(acc.status || 'Active').toLowerCase() !== 'active') {
                 return { success: false, balance: acc.balance, message: `Account ${acc.id} is ${acc.status} and cannot receive funds.` };
             }
-            acc.balance = Math.round((acc.balance + num) * 100) / 100;
+            const amountPaise = toPaise(num);
+            if (amountPaise <= 0) {
+                return { success: false, balance: acc.balance, message: 'Amount must be at least ₹0.01.' };
+            }
+            acc.balance = fromPaise(toPaise(acc.balance) + amountPaise);
             saveState();
             return { success: true, balance: acc.balance, message: 'Credit successful.' };
         },
 
         /**
-         * Safely debit an account (never permits negative balance or inactive account debits)
+         * Safely debit an account (exact integer-paise arithmetic; never permits negative balance)
          * @param {string} id
          * @param {number} amount
          * @returns {Object}
@@ -504,16 +519,21 @@ const AccountsModule = (function () {
             if (String(acc.status || 'Active').toLowerCase() !== 'active') {
                 return { success: false, balance: acc.balance, message: `Account ${acc.id} is ${acc.status} and cannot be debited.` };
             }
-            if (acc.balance < num) {
+            const balPaise = toPaise(acc.balance);
+            const amountPaise = toPaise(num);
+            if (amountPaise <= 0) {
+                return { success: false, balance: acc.balance, message: 'Amount must be at least ₹0.01.' };
+            }
+            if (balPaise < amountPaise) {
                 return { success: false, balance: acc.balance, message: 'Insufficient funds.' };
             }
-            acc.balance = Math.round((acc.balance - num) * 100) / 100;
+            acc.balance = fromPaise(balPaise - amountPaise);
             saveState();
             return { success: true, balance: acc.balance, message: 'Debit successful.' };
         },
 
         /**
-         * Atomic transfer between two active registered accounts
+         * Atomic transfer between two active registered accounts using exact integer-paise arithmetic
          * Both debit and credit succeed together, or neither occurs
          * @param {string} fromId
          * @param {string} toId
@@ -545,12 +565,18 @@ const AccountsModule = (function () {
             if (String(receiver.status || 'Active').toLowerCase() !== 'active') {
                 return { success: false, message: `Destination account ${receiver.id} is ${receiver.status} and cannot receive transfers.` };
             }
-            if (sender.balance < num) {
+            const senderPaise = toPaise(sender.balance);
+            const receiverPaise = toPaise(receiver.balance);
+            const amountPaise = toPaise(num);
+            if (amountPaise <= 0) {
+                return { success: false, message: 'Transfer amount must be at least ₹0.01.' };
+            }
+            if (senderPaise < amountPaise) {
                 return { success: false, message: 'Insufficient balance in sender account.' };
             }
 
-            sender.balance = Math.round((sender.balance - num) * 100) / 100;
-            receiver.balance = Math.round((receiver.balance + num) * 100) / 100;
+            sender.balance = fromPaise(senderPaise - amountPaise);
+            receiver.balance = fromPaise(receiverPaise + amountPaise);
             saveState();
 
             return {

@@ -3066,3 +3066,51 @@ body.compact-mode .stat-card {
         scroll-behavior: auto !important;
     }
 }
+
+
+/* ==========================================================================
+   19. FINAL POLISH: INLINE FEEDBACK BANNER & EDUCATIONAL DISCLAIMER FOOTER
+   ========================================================================== */
+
+.inline-feedback-banner {
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    font-size: 0.84rem;
+    font-weight: 600;
+    margin-bottom: 16px;
+    border: 1px solid var(--border-color);
+    line-height: 1.45;
+}
+
+.inline-feedback-banner.success {
+    background: var(--success-bg);
+    color: #166534;
+    border-color: #BBF7D0;
+}
+
+.inline-feedback-banner.warning {
+    background: var(--warning-bg);
+    color: #92400E;
+    border-color: #FDE68A;
+}
+
+.inline-feedback-banner.danger {
+    background: var(--danger-bg);
+    color: #991B1B;
+    border-color: #FECACA;
+}
+
+.app-disclaimer-footer {
+    padding: 14px 32px;
+    font-size: 0.76rem;
+    color: var(--secondary-text);
+    border-top: 1px solid var(--border-color);
+    background: var(--card-background);
+    text-align: center;
+}
+
+@media (max-width: 640px) {
+    .app-disclaimer-footer {
+        padding: 12px 16px;
+    }
+}

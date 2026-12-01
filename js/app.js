@@ -21,6 +21,9 @@ const appUI = {
     currentSection: 'dashboard',
     currentPage: 1,
     pageSize: 15,
+    confirmCallback: null,
+    demoQueue: null,
+    demoQueueSeq: 1,
 
     sectionTitles: {
         'dashboard': 'Dashboard',
@@ -54,6 +57,7 @@ const appUI = {
         this.setupQuickActions();
 
         // 3. Setup Forms & Modals (single-bind listeners)
+        this.setupConfirmDialog();
         this.setupTransactionForms();
         this.setupLinkAccountModal();
         this.setupAllStaticModals();
@@ -61,6 +65,7 @@ const appUI = {
         // 4. Setup Interactive Controllers
         this.setupUndoButtons();
         this.setupSearchAndFilters();
+        this.setupAccountFilters();
         this.setupAlertFilters();
         this.setupAuditTrailControls();
         this.setupDataStructuresLabControls();
@@ -69,6 +74,11 @@ const appUI = {
         this.setupSettingsControls();
         this.setupQuickLinks();
         this.setupResetDemoData();
+
+        // Isolated FIFO Queue instance for Data Structures Lab sandbox (never mutates real state)
+        if (typeof TransactionQueue !== 'undefined') {
+            this.demoQueue = new TransactionQueue();
+        }
 
         // 5. Initial UI Sync
         this.syncSettingsControls();
@@ -800,14 +810,82 @@ const appUI = {
     },
 
     /* ==========================================================================
+       APPLICATION CONFIRMATION DIALOG (Replaces browser confirm())
+       ========================================================================== */
+
+    setupConfirmDialog() {
+        const modal = document.getElementById('confirm-dialog-modal');
+        const closeBtn = document.getElementById('confirm-dialog-close-btn');
+        const cancelBtn = document.getElementById('confirm-dialog-cancel-btn');
+        const confirmBtn = document.getElementById('confirm-dialog-confirm-btn');
+
+        if (!modal) return;
+
+        const close = () => {
+            modal.classList.remove('active');
+            this.confirmCallback = null;
+        };
+
+        if (closeBtn) closeBtn.addEventListener('click', close);
+        if (cancelBtn) cancelBtn.addEventListener('click', close);
+        if (confirmBtn) {
+            confirmBtn.addEventListener('click', () => {
+                const cb = this.confirmCallback;
+                close();
+                if (typeof cb === 'function') cb();
+            });
+        }
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) close();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modal.classList.contains('active')) {
+                close();
+            }
+        });
+    },
+
+    openConfirmDialog({ title = 'Confirm Action', message = '', confirmText = 'Confirm', variant = 'primary', onConfirm }) {
+        const modal = document.getElementById('confirm-dialog-modal');
+        const titleEl = document.getElementById('confirm-dialog-title');
+        const msgEl = document.getElementById('confirm-dialog-message');
+        const confirmBtn = document.getElementById('confirm-dialog-confirm-btn');
+
+        if (!modal || !confirmBtn) {
+            if (typeof onConfirm === 'function') onConfirm();
+            return;
+        }
+
+        if (titleEl) titleEl.textContent = title;
+        if (msgEl) msgEl.textContent = message;
+        confirmBtn.textContent = confirmText;
+        confirmBtn.className = `btn ${variant === 'danger' ? 'btn-danger' : 'btn-primary'}`;
+        this.confirmCallback = onConfirm;
+        modal.classList.add('active');
+    },
+
+    /* ==========================================================================
        STACK ADT UNDO CONTROLLER
        ========================================================================== */
 
     setupUndoButtons() {
-        ['btn-undo-header', 'btn-undo-transactions', 'btn-undo-visual'].forEach(id => {
+        ['btn-undo-header', 'btn-undo-transactions', 'btn-undo-visual', 'btn-ds-stack-undo'].forEach(id => {
             const btn = document.getElementById(id);
             if (btn) btn.addEventListener('click', () => this.handleUndoAction());
         });
+    },
+
+    executeUndoConfirmed() {
+        const result = TransactionModule.undoLastTransaction();
+        if (result.success) {
+            this.showToast(result.message, 'success');
+            this.refreshUI();
+        } else {
+            this.showToast(result.message, 'danger');
+        }
+        return result;
     },
 
     handleUndoAction() {
@@ -818,22 +896,13 @@ const appUI = {
         }
 
         const topAction = undoStack.peek();
-        const confirmationMsg = `Undo Last Session Transaction (Stack LIFO)?\n\n` +
-            `\u2022 Transaction ID: ${topAction.transactionId}\n` +
-            `\u2022 Type: ${topAction.type}\n` +
-            `\u2022 Amount: ${TransactionModule.formatINR(topAction.amount)}\n\n` +
-            `This will atomically reverse the transaction and restore original account balances.`;
-
-        const confirmed = typeof window.confirm === 'function' ? window.confirm(confirmationMsg) : true;
-        if (!confirmed) return;
-
-        const result = TransactionModule.undoLastTransaction();
-        if (result.success) {
-            this.showToast(result.message, 'success');
-            this.refreshUI();
-        } else {
-            this.showToast(result.message, 'danger');
-        }
+        this.openConfirmDialog({
+            title: 'Undo Last Session Transaction (LIFO)',
+            message: `Reverse the top transaction on the Stack?\n\n\u2022 Transaction ID: ${topAction.transactionId}\n\u2022 Type: ${topAction.type}\n\u2022 Amount: ${TransactionModule.formatINR(topAction.amount)}\n\nAccount balances will be restored atomically and the record will be marked REVERSED.`,
+            confirmText: 'Reverse Transaction',
+            variant: 'primary',
+            onConfirm: () => this.executeUndoConfirmed()
+        });
     },
 
     renderStackVisualization() {
@@ -850,7 +919,7 @@ const appUI = {
         if (headerBadge) headerBadge.textContent = String(stackSize);
         if (txnBadge) txnBadge.textContent = String(stackSize);
 
-        ['btn-undo-header', 'btn-undo-transactions', 'btn-undo-visual'].forEach(id => {
+        ['btn-undo-header', 'btn-undo-transactions', 'btn-undo-visual', 'btn-ds-stack-undo'].forEach(id => {
             const btn = document.getElementById(id);
             if (btn) {
                 btn.disabled = stackSize === 0;
@@ -1026,6 +1095,13 @@ const appUI = {
         }
     },
 
+    showInlineFormFeedback(message, type = 'success') {
+        const banner = document.getElementById('txn-form-feedback');
+        if (!banner) return;
+        banner.textContent = message;
+        banner.className = `inline-feedback-banner ${type}`;
+    },
+
     setupTransactionForms() {
         ['deposit-account', 'withdrawal-account', 'transfer-from-account', 'transfer-to-account'].forEach(id => {
             const el = document.getElementById(id);
@@ -1047,6 +1123,7 @@ const appUI = {
                     const amount = parseFloat(amountInput.value);
                     if (!Number.isFinite(amount) || amount <= 0) {
                         amountInput.classList.add('input-error');
+                        this.showInlineFormFeedback('Please enter a valid positive deposit amount.', 'warning');
                         this.showToast('Please enter a valid positive deposit amount.', 'warning');
                         return;
                     }
@@ -1055,12 +1132,12 @@ const appUI = {
                     const remarks = rawRemarks || (modeSelect ? `Deposit via ${modeSelect.value}` : '');
 
                     const result = TransactionModule.deposit(accountId, amount, remarks);
+                    const tone = result.success ? 'success' : (result.status === 'FLAGGED' ? 'warning' : 'danger');
+                    this.showInlineFormFeedback(result.message, tone);
+                    this.showToast(result.message, tone);
                     if (result.success) {
-                        this.showToast(result.message, 'success');
                         amountInput.value = '';
                         remarksInput.value = '';
-                    } else {
-                        this.showToast(result.message, result.status === 'FLAGGED' ? 'warning' : 'danger');
                     }
                     this.refreshUI();
                 });
@@ -1082,6 +1159,7 @@ const appUI = {
                     const amount = parseFloat(amountInput.value);
                     if (!Number.isFinite(amount) || amount <= 0) {
                         amountInput.classList.add('input-error');
+                        this.showInlineFormFeedback('Please enter a valid positive withdrawal amount.', 'warning');
                         this.showToast('Please enter a valid positive withdrawal amount.', 'warning');
                         return;
                     }
@@ -1090,12 +1168,12 @@ const appUI = {
                     const remarks = rawRemarks || (channelSelect ? `Withdrawal via ${channelSelect.value}` : '');
 
                     const result = TransactionModule.withdraw(accountId, amount, remarks);
+                    const tone = result.success ? 'success' : (result.status === 'FLAGGED' ? 'warning' : 'danger');
+                    this.showInlineFormFeedback(result.message, tone);
+                    this.showToast(result.message, tone);
                     if (result.success) {
-                        this.showToast(result.message, 'success');
                         amountInput.value = '';
                         remarksInput.value = '';
-                    } else {
-                        this.showToast(result.message, result.status === 'FLAGGED' ? 'warning' : 'danger');
                     }
                     this.refreshUI();
                 });
@@ -1124,6 +1202,7 @@ const appUI = {
 
                     if (!toAccountId) {
                         if (customInput) customInput.classList.add('input-error');
+                        this.showInlineFormFeedback('Please enter a destination account ID.', 'warning');
                         this.showToast('Please enter a destination account ID.', 'warning');
                         return;
                     }
@@ -1131,6 +1210,7 @@ const appUI = {
                     const amount = parseFloat(amountInput.value);
                     if (!Number.isFinite(amount) || amount <= 0) {
                         amountInput.classList.add('input-error');
+                        this.showInlineFormFeedback('Please enter a valid positive transfer amount.', 'warning');
                         this.showToast('Please enter a valid positive transfer amount.', 'warning');
                         return;
                     }
@@ -1139,13 +1219,13 @@ const appUI = {
                     const note = rawNote || (methodSelect ? `${methodSelect.value} Transfer to ${toAccountId}` : '');
 
                     const result = TransactionModule.transfer(fromAccountId, toAccountId, amount, note);
+                    const tone = result.success ? 'success' : (result.status === 'FLAGGED' ? 'warning' : 'danger');
+                    this.showInlineFormFeedback(result.message, tone);
+                    this.showToast(result.message, tone);
                     if (result.success) {
-                        this.showToast(result.message, 'success');
                         amountInput.value = '';
                         noteInput.value = '';
                         if (customInput) customInput.value = '';
-                    } else {
-                        this.showToast(result.message, result.status === 'FLAGGED' ? 'warning' : 'danger');
                     }
                     this.refreshUI();
                 });
@@ -1361,21 +1441,38 @@ const appUI = {
     },
 
     /* ==========================================================================
-       ACCOUNTS PORTFOLIO, ACCOUNT DETAILS MODAL & FREEZE / ACTIVATE
+       ACCOUNTS PORTFOLIO, SEARCH, ACCOUNT DETAILS MODAL & FREEZE / ACTIVATE
        ========================================================================== */
+
+    setupAccountFilters() {
+        const search = document.getElementById('account-filter-search');
+        const status = document.getElementById('account-filter-status');
+        const clearBtn = document.getElementById('btn-clear-account-filters');
+
+        if (search) search.addEventListener('input', () => this.renderAccountsSection());
+        if (status) status.addEventListener('change', () => this.renderAccountsSection());
+        if (clearBtn) {
+            clearBtn.addEventListener('click', () => {
+                if (search) search.value = '';
+                if (status) status.value = 'all';
+                this.renderAccountsSection();
+            });
+        }
+    },
 
     renderAccountsSection() {
         const grid = document.getElementById('accounts-grid-container');
         const telemetryEl = document.getElementById('accounts-hashmap-telemetry');
         const activeCountEl = document.getElementById('accounts-active-count');
         const frozenCountEl = document.getElementById('accounts-frozen-count');
+        const filterSummaryEl = document.getElementById('accounts-filter-summary');
 
         if (typeof AccountsModule === 'undefined') return;
-        const accountsList = AccountsModule.getAccountsList();
+        const allAccounts = AccountsModule.getAccountsList();
 
         let activeCount = 0;
         let frozenCount = 0;
-        accountsList.forEach(a => {
+        allAccounts.forEach(a => {
             if (String(a.status || 'Active').toLowerCase() === 'active') activeCount++;
             else frozenCount++;
         });
@@ -1387,8 +1484,41 @@ const appUI = {
         if (activeCountEl) activeCountEl.textContent = `${activeCount} Active`;
         if (frozenCountEl) frozenCountEl.textContent = `${frozenCount} Frozen`;
 
+        const q = ((document.getElementById('account-filter-search') || {}).value || '').trim().toLowerCase();
+        const statusFilter = (document.getElementById('account-filter-status') || {}).value || 'all';
+
+        const accountsList = allAccounts.filter(acc => {
+            const matchStatus = statusFilter === 'all' || String(acc.status || 'Active').toLowerCase() === statusFilter.toLowerCase();
+            if (!matchStatus) return false;
+            if (!q) return true;
+            return (
+                String(acc.id || '').toLowerCase().includes(q) ||
+                String(acc.name || '').toLowerCase().includes(q) ||
+                String(acc.accountNumber || '').toLowerCase().includes(q) ||
+                String(acc.type || '').toLowerCase().includes(q) ||
+                String(acc.ifsc || '').toLowerCase().includes(q) ||
+                String(acc.branch || '').toLowerCase().includes(q)
+            );
+        });
+
+        if (filterSummaryEl) {
+            filterSummaryEl.textContent = `Showing ${accountsList.length} of ${allAccounts.length} registered account${allAccounts.length === 1 ? '' : 's'}`;
+        }
+
         if (!grid) return;
         this.clearNode(grid);
+
+        if (accountsList.length === 0) {
+            const empty = this.el('div', {
+                className: 'empty-table-state',
+                style: { gridColumn: '1 / -1', background: '#fff', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-color)' }
+            });
+            empty.appendChild(this.el('div', { className: 'empty-state-title' }, 'No Matching Accounts'));
+            empty.appendChild(this.el('div', { className: 'empty-state-desc' },
+                'No registered accounts match your search or status filter.'));
+            grid.appendChild(empty);
+            return;
+        }
 
         accountsList.forEach(acc => {
             const isActive = String(acc.status || 'Active').toLowerCase() === 'active';
@@ -1476,20 +1606,28 @@ const appUI = {
         const isCurrentlyActive = String(acc.status || 'Active').toLowerCase() === 'active';
         const nextStatus = isCurrentlyActive ? 'Frozen' : 'Active';
 
+        const applyStatus = () => {
+            const res = AccountsModule.setAccountStatus(accountId, nextStatus);
+            if (res.success) {
+                this.showToast(res.message, nextStatus === 'Frozen' ? 'warning' : 'success');
+                this.refreshUI();
+            } else {
+                this.showToast(res.message, 'danger');
+            }
+        };
+
         if (isCurrentlyActive) {
-            const ok = typeof window.confirm === 'function'
-                ? window.confirm(`Freeze account ${acc.id} (${acc.name})?\n\nFrozen accounts cannot initiate or receive deposits, withdrawals, or transfers until reactivated.`)
-                : true;
-            if (!ok) return;
+            this.openConfirmDialog({
+                title: `Freeze Account ${acc.id}?`,
+                message: `Freeze ${acc.name} (${acc.id})?\n\nFrozen accounts cannot initiate or receive deposits, withdrawals, or transfers until reactivated.`,
+                confirmText: 'Freeze Account',
+                variant: 'danger',
+                onConfirm: applyStatus
+            });
+            return;
         }
 
-        const res = AccountsModule.setAccountStatus(accountId, nextStatus);
-        if (res.success) {
-            this.showToast(res.message, nextStatus === 'Frozen' ? 'warning' : 'success');
-            this.refreshUI();
-        } else {
-            this.showToast(res.message, 'danger');
-        }
+        applyStatus();
     },
 
     openAccountDetail(accountId) {
@@ -1813,13 +1951,17 @@ const appUI = {
 
         if (resetBtn) {
             resetBtn.addEventListener('click', () => {
-                const ok = typeof window.confirm === 'function'
-                    ? window.confirm('Restore the AML Blacklist Set to its default entries?')
-                    : true;
-                if (!ok) return;
-                BlacklistManager.resetDefaults();
-                this.refreshUI();
-                this.showToast('AML Blacklist Set restored to default entries.', 'success');
+                this.openConfirmDialog({
+                    title: 'Reset AML Blacklist Set?',
+                    message: 'Restore the AML Blacklist Set to its default high-risk identifiers?',
+                    confirmText: 'Reset Set',
+                    variant: 'danger',
+                    onConfirm: () => {
+                        BlacklistManager.resetDefaults();
+                        this.refreshUI();
+                        this.showToast('AML Blacklist Set restored to default entries.', 'success');
+                    }
+                });
             });
         }
     },
@@ -1837,15 +1979,25 @@ const appUI = {
     },
 
     removeBlacklistEntry(accountNo, askConfirm = false) {
-        if (askConfirm && typeof window.confirm === 'function') {
-            const ok = window.confirm(`Remove "${accountNo}" from the AML Blacklist Set?\n\nFuture transactions involving this identifier will no longer trigger RULE-AML-SET.`);
-            if (!ok) return;
+        const executeRemoval = () => {
+            const res = BlacklistManager.remove(accountNo);
+            this.refreshUI();
+            if (res && res.success) {
+                this.showToast(res.message, 'neutral');
+            }
+        };
+
+        if (askConfirm) {
+            this.openConfirmDialog({
+                title: 'Remove Blacklist Identifier?',
+                message: `Remove "${accountNo}" from the AML Blacklist Set?\n\nFuture transactions involving this identifier will no longer trigger RULE-AML-SET.`,
+                confirmText: 'Remove Entry',
+                variant: 'danger',
+                onConfirm: executeRemoval
+            });
+            return;
         }
-        const res = BlacklistManager.remove(accountNo);
-        this.refreshUI();
-        if (res && res.success) {
-            this.showToast(res.message, 'neutral');
-        }
+        executeRemoval();
     },
 
     renderBlacklistChips() {
@@ -2244,7 +2396,7 @@ const appUI = {
         if (displayRows.length === 0) {
             const tr = this.el('tr');
             tr.appendChild(this.el('td', {
-                colspan: '8',
+                colspan: '10',
                 style: { textAlign: 'center', padding: '24px', color: 'var(--secondary-text)' }
             }, 'No audit trail nodes match your search.'));
             tbody.appendChild(tr);
@@ -2267,6 +2419,11 @@ const appUI = {
             const tdType = this.el('td');
             tdType.appendChild(this.createTypeBadge(d.type));
             tr.appendChild(tdType);
+
+            tr.appendChild(this.el('td', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: '#555' } },
+                this.formatAccountSummary(d)));
+
+            tr.appendChild(this.el('td', {}, d.description || '\u2014'));
 
             tr.appendChild(this.el('td', { style: { fontFamily: 'var(--font-mono)', fontWeight: '700' } },
                 d.amount !== undefined ? TransactionModule.formatINR(d.amount) : '\u2014'));
@@ -2312,12 +2469,22 @@ const appUI = {
             });
         }
 
+        // Queue FIFO Sandbox buttons (isolated from real account state)
+        const qEnqBtn = document.getElementById('btn-ds-queue-enqueue');
+        if (qEnqBtn) qEnqBtn.addEventListener('click', () => this.enqueueDemoQueue());
+
+        const qDeqBtn = document.getElementById('btn-ds-queue-dequeue');
+        if (qDeqBtn) qDeqBtn.addEventListener('click', () => this.dequeueDemoQueue());
+
         // Sorting Lab buttons
         const bubbleBtn = document.getElementById('btn-ds-run-bubble');
         if (bubbleBtn) bubbleBtn.addEventListener('click', () => this.runSortLab('bubble'));
 
         const selBtn = document.getElementById('btn-ds-run-selection');
         if (selBtn) selBtn.addEventListener('click', () => this.runSortLab('selection'));
+
+        const dateBtn = document.getElementById('btn-ds-run-date');
+        if (dateBtn) dateBtn.addEventListener('click', () => this.runSortLab('date'));
 
         // Linear Search Lab
         const searchBtn = document.getElementById('btn-ds-search-run');
@@ -2496,6 +2663,45 @@ const appUI = {
             `Active Set Size: ${BlacklistManager.size()} unique entries | Average Lookup Complexity: O(1).`;
     },
 
+    enqueueDemoQueue() {
+        if (!this.demoQueue && typeof TransactionQueue !== 'undefined') {
+            this.demoQueue = new TransactionQueue();
+        }
+        if (!this.demoQueue) return;
+        const sampleTypes = ['DEPOSIT', 'TRANSFER', 'WITHDRAWAL'];
+        const item = {
+            id: `DEMO-Q${this.demoQueueSeq}`,
+            type: sampleTypes[(this.demoQueueSeq - 1) % sampleTypes.length],
+            amount: 1000 * this.demoQueueSeq
+        };
+        this.demoQueueSeq++;
+        this.demoQueue.enqueue(item);
+        this.renderDemoQueueSandbox(`Enqueued ${item.id} (${item.type} ${TransactionModule.formatINR(item.amount)}) at REAR.`);
+    },
+
+    dequeueDemoQueue() {
+        if (!this.demoQueue || this.demoQueue.isEmpty()) {
+            this.renderDemoQueueSandbox('Sandbox Queue is empty — nothing to dequeue.');
+            return;
+        }
+        const removed = this.demoQueue.dequeue();
+        this.renderDemoQueueSandbox(`Dequeued FRONT item: ${removed.id} (${removed.type} ${TransactionModule.formatINR(removed.amount)}) in strict FIFO order.`);
+    },
+
+    renderDemoQueueSandbox(actionNote) {
+        const out = document.getElementById('ds-queue-sandbox-output');
+        if (!out || !this.demoQueue) return;
+        const items = this.demoQueue.toArray();
+        const front = this.demoQueue.front();
+        const rear = this.demoQueue.rear();
+        const chain = items.length > 0
+            ? items.map(i => `${i.id}(${i.type[0]}:₹${i.amount})`).join(' -> ')
+            : '(empty)';
+        out.textContent = `${actionNote}\n` +
+            `Isolated Sandbox Queue (${items.length} items) | Front: ${front ? front.id : 'NULL'} | Rear: ${rear ? rear.id : 'NULL'}\n` +
+            `FIFO Order [FRONT -> REAR]: ${chain}`;
+    },
+
     runSortLab(mode) {
         const output = document.getElementById('ds-sort-output');
         if (!output) return;
@@ -2505,7 +2711,6 @@ const appUI = {
             return;
         }
 
-        // Take a readable 8-record sample slice from the live ledger (newest 8) plus verify full count
         const sampleInput = allTxns.slice(-8);
         const inputStr = sampleInput.map(t => `${t.id}:${TransactionModule.formatINR(t.amount)}`).join(', ');
 
@@ -2513,20 +2718,26 @@ const appUI = {
             const sampleStats = TransactionModule.bubbleSortAmountAscendingWithStats(sampleInput);
             const fullStats = TransactionModule.bubbleSortAmountAscendingWithStats(allTxns);
             const outStr = sampleStats.sorted.map(t => `${t.id}:${TransactionModule.formatINR(t.amount)}`).join(', ');
-            output.textContent = `Algorithm: Manual Bubble Sort (Amount Ascending) — Time: O(n^2) worst, O(n) best | Non-mutating copy\n` +
+            output.textContent = `Algorithm: Manual Bubble Sort (Amount Ascending) \u2014 Time: O(n^2) worst, O(n) best | Non-mutating copy\n` +
+                `Live 8-Txn Sample Input:  [${inputStr}]\n` +
+                `Sorted Sample Result:     [${outStr}]\n` +
+                `Sample Metrics: ${sampleStats.comparisons} comparisons, ${sampleStats.swaps} swaps\n` +
+                `Full Ledger (${fullStats.count} txns): ${fullStats.comparisons} comparisons, ${fullStats.swaps} swaps | Master Array preserved intact (first element remains ${allTxns[0].id}).`;
+        } else if (mode === 'selection') {
+            const sampleStats = TransactionModule.selectionSortAmountDescendingWithStats(sampleInput);
+            const fullStats = TransactionModule.selectionSortAmountDescendingWithStats(allTxns);
+            const outStr = sampleStats.sorted.map(t => `${t.id}:${TransactionModule.formatINR(t.amount)}`).join(', ');
+            output.textContent = `Algorithm: Manual Selection Sort (Amount Descending) \u2014 Time: O(n^2) | Non-mutating copy\n` +
                 `Live 8-Txn Sample Input:  [${inputStr}]\n` +
                 `Sorted Sample Result:     [${outStr}]\n` +
                 `Sample Metrics: ${sampleStats.comparisons} comparisons, ${sampleStats.swaps} swaps\n` +
                 `Full Ledger (${fullStats.count} txns): ${fullStats.comparisons} comparisons, ${fullStats.swaps} swaps | Master Array preserved intact (first element remains ${allTxns[0].id}).`;
         } else {
-            const sampleStats = TransactionModule.selectionSortAmountDescendingWithStats(sampleInput);
-            const fullStats = TransactionModule.selectionSortAmountDescendingWithStats(allTxns);
-            const outStr = sampleStats.sorted.map(t => `${t.id}:${TransactionModule.formatINR(t.amount)}`).join(', ');
-            output.textContent = `Algorithm: Manual Selection Sort (Amount Descending) — Time: O(n^2) | Non-mutating copy\n` +
-                `Live 8-Txn Sample Input:  [${inputStr}]\n` +
+            const sortedNewest = TransactionModule.sortDateNewestFirst(sampleInput);
+            const outStr = sortedNewest.map(t => `${t.id}(${String(t.timestamp || '').slice(0, 10)})`).join(', ');
+            output.textContent = `Algorithm: Manual Date Sort (Newest First, Bubble Sort by timestamp) \u2014 Time: O(n^2) worst, O(n) best | Non-mutating copy\n` +
                 `Sorted Sample Result:     [${outStr}]\n` +
-                `Sample Metrics: ${sampleStats.comparisons} comparisons, ${sampleStats.swaps} swaps\n` +
-                `Full Ledger (${fullStats.count} txns): ${fullStats.comparisons} comparisons, ${fullStats.swaps} swaps | Master Array preserved intact (first element remains ${allTxns[0].id}).`;
+                `Master Array preserved intact (first element remains ${allTxns[0].id}).`;
         }
     },
 
@@ -2670,17 +2881,20 @@ const appUI = {
         const resetBtn = document.getElementById('btn-reset-demo-data');
         if (resetBtn) {
             resetBtn.addEventListener('click', () => {
-                const confirmed = typeof window.confirm === 'function'
-                    ? window.confirm('Reset all accounts, transactions, undo stack, blacklist entries, alerts, and preferences to default demo state?')
-                    : true;
-
-                if (confirmed) {
-                    const res = TransactionModule.resetDemoData();
-                    this.currentPage = 1;
-                    this.syncSettingsControls();
-                    this.refreshUI();
-                    this.showToast(res.message, 'success', true);
-                }
+                this.openConfirmDialog({
+                    title: 'Reset All Demo Data?',
+                    message: 'This will restore default accounts (ACC101–ACC103), 128 historical ledger records, an empty session undo stack, default blacklist entries, alerts, and preferences.\n\nAll local changes in this browser will be cleared.',
+                    confirmText: 'Reset Demo Data',
+                    variant: 'danger',
+                    onConfirm: () => {
+                        const res = TransactionModule.resetDemoData();
+                        this.currentPage = 1;
+                        if (this.demoQueue) this.demoQueue.clear(true);
+                        this.syncSettingsControls();
+                        this.refreshUI();
+                        this.showToast(res.message, 'success', true);
+                    }
+                });
             });
         }
     },
@@ -2713,11 +2927,16 @@ const appUI = {
     },
 
     /**
-     * Build properly escaped RFC-4180 CSV content (handles commas, quotes, newlines)
+     * Build properly escaped RFC-4180 CSV content with spreadsheet formula-injection protection
      */
     buildCSVContent(transactions) {
-        const escapeCell = (val) => {
-            const str = val === null || val === undefined ? '' : String(val);
+        const escapeCell = (val, isNumeric = false) => {
+            if (val === null || val === undefined) return '';
+            let str = String(val);
+            // Neutralize spreadsheet formula injection (=, +, -, @, tab, CR) on text fields
+            if (!isNumeric && /^[=+\-@\t\r]/.test(str)) {
+                str = `'${str}`;
+            }
             if (/[",\r\n]/.test(str)) {
                 return `"${str.replace(/"/g, '""')}"`;
             }
@@ -2733,7 +2952,7 @@ const appUI = {
                 escapeCell(t.type),
                 escapeCell(t.fromAccount || ''),
                 escapeCell(t.toAccount || ''),
-                escapeCell(t.amount),
+                escapeCell(t.amount, true),
                 escapeCell(t.status),
                 escapeCell(t.isFraud ? 'true' : 'false'),
                 escapeCell(t.timestamp),

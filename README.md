@@ -1,57 +1,165 @@
-# OBSIDIAN — Intelligent Banking Transaction Management & Fraud Alert System
+# 1. OBSIDIAN — Intelligent Banking Transaction Management & Fraud Alert System
 
 **Bank Smart. Stay Secure.**
 
-OBSIDIAN is a solo-built, frontend-only academic banking simulation demonstrating how classical **Data Structures and Algorithms** power transaction processing, account registries, chronological audit trails, undo stacks, and rule-based fraud monitoring.
+---
 
-Built exclusively with **HTML5**, **CSS3**, **Vanilla JavaScript (ES6+)**, native **SVG**, and browser `localStorage` — zero external frameworks, libraries, or backend services.
+## 2. Project Overview
+
+OBSIDIAN is a solo-built, frontend-only educational banking simulation designed for a college **Data Structures and Algorithms** project. It models how core computer science data structures work together inside a modern fintech dashboard: account storage, FIFO transaction staging, rule-based fraud screening, atomic balance transfers, LIFO undo reversals, chronological audit chaining, and manual searching and sorting.
 
 ---
 
-## Application Sections
+## 3. Objectives
 
-1. **Dashboard** — Six live summary cards (Total Owned Balance, Total, Completed, Pending, Flagged Transactions, Unresolved Fraud Alerts), Quick Actions shortcuts, native HTML/CSS/SVG financial analytics (Activity Breakdown, Status Distribution Donut, Recent Daily Volume), Security Overview, Session Undo Stack visualization, and Recent Activity table.
-2. **Transactions** — Full 9-column ledger with manual Linear Search, type/status/date-range/amount-range filters, manual Bubble Sort (Amount Ascending) and Selection Sort (Amount Descending), client-side pagination, Transaction Details modal, and RFC-4180 CSV export (Filtered or All).
-3. **New Transaction** — Validated Deposit, Withdrawal, and Transfer forms with duplicate-submission protection, active-account checks, optional external/AML test destination input, and execution pipeline breakdown.
-4. **Accounts** — Live portfolio powered by the custom separate-chaining `AccountHashMap`, daily outbound usage tracking, Account Details modal (showing exact `_hash(id)` bucket index and recent activity), Account Registration modal, and Freeze/Activate status controls enforced in business logic.
-5. **Fraud & Security** — Rule-based fraud monitoring (`RULE-AML-SET`, `RULE-HV-01`, `RULE-VEL-04`), searchable and filterable alert feed with Alert Details modal, Resolve, Reopen, and Dismiss actions, and interactive `Set`-backed AML Blacklist management with duplicate rejection and removal confirmation.
-6. **Audit Trail** — Live chronological traversal over `TransactionLinkedList` (`head` &rarr; `next` &rarr; `tail` &rarr; `NULL`) displaying sequence numbers, transaction & reversal nodes, pointer links, and Linked List structure explanation.
-7. **Data Structures Lab** — Interactive live inspection of the Array, Stack, Queue, Hash Map (interactive key lookup & bucket chain), Linked List, Set ADT (interactive `Set.has()` test), non-mutating Bubble Sort & Selection Sort runners with comparison/swap counters, instrumented Linear Search showing exact records examined, and an accurate Complexity Reference table.
-8. **Settings** — Live persisted toggles (Fraud Heuristic Scanning, AML Blacklist Checking, In-App Toast Notifications, Compact Table Density), `localStorage` footprint telemetry, Full Ledger CSV export, confirmed Reset Demo Data, and application info.
+- Demonstrate six authentic, interconnected data structures (**Array**, **Stack**, **Queue**, **Hash Map**, **Singly Linked List**, and **Set**) driving real application state.
+- Implement manual **Bubble Sort**, **Selection Sort**, **Date/Type Sorting**, and **Linear Search** without replacing them with `Array.prototype.sort()`.
+- Enforce strict banking invariants (exact integer-paise INR math, non-negative balances, atomic transfers, active-account verification, and safe LIFO undo).
+- Provide a clean, responsive, accessible black-and-orange fintech interface with zero external frameworks or backend dependencies.
 
 ---
 
-## Data Structures & Algorithms Reference
+## 4. Technologies Used
 
-| # | Structure / Algorithm | Module | Average / Best | Worst Case | Notes |
-|---|---|---|---|---|---|
-| **1** | **Array** | `js/transactions.js` | Index O(1) • Append O(1) amortized | Resize O(n) | Chronological master ledger; shallow-copied before sorting. |
-| **2** | **Stack (LIFO)** | `js/stack.js` | Push / Pop / Peek O(1) | Duplicate check O(n) | Stores reversible completed session actions only. |
-| **3** | **Queue (FIFO)** | `js/queue.js` | Enqueue / Dequeue / Front O(1) amortized | Compaction O(n) | Head-index pointer avoids O(n) `Array.shift()` per dequeue. |
-| **4** | **Hash Map** | `js/accounts.js` | Get / Put / Remove O(1) avg | Collisions O(n) | Polynomial rolling hash (`base 31 mod 32`) + separate chaining. |
-| **5** | **Singly Linked List** | `js/linkedList.js` | Append / Prepend O(1) • Search O(n) | Search / Remove O(n) | In-memory pointer chain (`head` & `tail`), non-cryptographic. |
-| **6** | **Set ADT** | `js/blacklist.js` | Has / Add / Delete O(1) avg | Theoretical O(n) | Native JavaScript `Set` with trimmed uppercase normalization. |
-| **7** | **Bubble Sort** | `js/transactions.js` | Best O(n) (sorted) | Worst O(n&sup2;) | Manual adjacent-swap loops (Amount Ascending & Date Sort). |
-| **8** | **Selection Sort** | `js/transactions.js` | O(n&sup2;) | O(n&sup2;) | Manual max-index selection (Amount Descending). |
-| **9** | **Linear Search** | `js/transactions.js` | O(n) | O(n) | Scans all records across ID, description, accounts, and amount. |
+- **HTML5** — Semantic structure, accessible ARIA roles, and 8-section SPA layout
+- **CSS3** — Custom properties design system, responsive breakpoints, compact density mode, and `prefers-reduced-motion`
+- **Vanilla JavaScript (ES6+)** — Modular IIFE & ES6 class architecture loaded in deterministic dependency order
+- **Native SVG** — Financial analytics charts without third-party charting libraries
+- **Browser `localStorage`** — Client-side state persistence with JSON validation and corruption recovery
 
 ---
 
-## How to Run Locally
+## 5. Features
 
-### Option 1: VS Code Live Server
+- **Dashboard:** Six live summary cards (Total Owned Balance, Total, Completed, Pending, Flagged Transactions, Unresolved Alerts), Quick Actions, 3 native HTML/CSS/SVG analytics charts, Security Overview, Session Undo Stack visualizer, and Recent Activity table.
+- **Transactions Ledger:** 9-column ledger with Linear Search, Type/Status/Date/Amount filters, manual Bubble Sort, Selection Sort, Date Sort, and Type Sort, client-side pagination, Transaction Details modal, and RFC-4180 CSV export (Filtered or All) with spreadsheet formula-injection protection.
+- **New Transaction:** Deposit, Withdrawal, and Transfer forms with UI and business-logic validation, duplicate-submission lock, inline feedback banner, atomic transfer settlement, and external/AML test destination option.
+- **Accounts Portfolio:** Searchable, filterable account directory backed by `AccountHashMap`, daily outbound usage progress bars, Account Registration modal, Account Details modal (showing Hash Map bucket index and recent activity), and Freeze/Activate controls enforced during transaction processing.
+- **Fraud & Security Center:** Rule-based fraud monitoring, searchable and filterable alert feed, Alert Details modal, Resolve/Reopen/Dismiss actions, and `Set`-backed AML Blacklist management with duplicate rejection and application-level confirmation dialogs.
+- **Audit Trail:** Live chronological traversal over `TransactionLinkedList` displaying sequence numbers, record IDs, transaction IDs, event types, accounts, descriptions, amounts, statuses, timestamps, and `.next` pointer links.
+- **Interactive Data Structures Lab:** Live inspectors for Array, Stack, Queue (plus an isolated FIFO Queue sandbox), Hash Map (interactive bucket/chain lookup), Linked List, Set (interactive `Set.has()` test), non-mutating Sorting runners with comparison/swap counters, instrumented Linear Search showing exact records examined, and a Complexity Reference table.
+- **Settings:** Persisted security and display toggles (Fraud Heuristic Scanning, AML Blacklist Checking, In-App Toast Notifications, Compact Table Density), `localStorage` footprint telemetry, CSV Export shortcut, and confirmed Reset Demo Data.
+
+---
+
+## 6. Project Folder Structure
+
+```text
+Intelligent-Banking-System/
+├── index.html             # Semantic 8-section HTML5 layout, modals, and ordered script tags
+├── css/
+│   └── style.css          # Black, charcoal, orange, and white fintech design system
+├── js/
+│   ├── stack.js           # TransactionStack (LIFO ADT)
+│   ├── queue.js           # TransactionQueue (head-indexed FIFO ADT)
+│   ├── linkedList.js      # TransactionNode & TransactionLinkedList
+│   ├── accounts.js        # AccountHashMap & AccountsModule (integer-paise INR math)
+│   ├── blacklist.js       # BlacklistManager (native JavaScript Set ADT)
+│   ├── alerts.js          # AlertManager (dynamic severity tracking & lifecycle)
+│   ├── fraudDetection.js  # FraudDetectionEngine & persisted security preferences
+│   ├── processing.js      # TransactionProcessor unified validation & execution pipeline
+│   ├── transactions.js    # TransactionModule (Array ledger, manual algorithms, LIFO undo)
+│   └── app.js             # UI controller, safe DOM/SVG rendering, modals & DS Lab
+├── assets/
+│   └── logo.png           # OBSIDIAN brand emblem
+└── README.md              # Project documentation
+```
+
+---
+
+## 7. Data Structures Implemented
+
+| Data Structure | File | Implementation | Average / Best | Worst Case |
+|---|---|---|---|---|
+| **Array** | `js/transactions.js` | Master chronological ledger (`push` append) | Access O(1) • Append O(1) amortized | Resize O(n) |
+| **Stack (LIFO)** | `js/stack.js` | `TransactionStack` for reversible session undo | Push / Pop / Peek O(1) | Duplicate check O(n) |
+| **Queue (FIFO)** | `js/queue.js` | Head-indexed `TransactionQueue` with lazy compaction | Enqueue / Dequeue / Front O(1) amortized | Compaction O(n) |
+| **Hash Map** | `js/accounts.js` | `AccountHashMap` (polynomial hash `base 31 mod 32`, separate chaining) | Get / Put / Remove O(1) avg | Heavy collisions O(n) |
+| **Singly Linked List** | `js/linkedList.js` | `TransactionLinkedList` (`head`, `tail`, `next` pointers) | Append / Prepend O(1) • Search O(n) | Search / Remove O(n) |
+| **Set ADT** | `js/blacklist.js` | Native JavaScript `Set` with trimmed uppercase normalization | Has / Add / Delete O(1) avg | Theoretical collision O(n) |
+
+---
+
+## 8. Algorithms Implemented
+
+- **Bubble Sort (`bubbleSortAmountAscending` & Date/Type Sorts):** Manual adjacent-swap sorting with early-exit `swapped` flag ($O(n^2)$ worst, $O(n)$ best). Always sorts a shallow copy so the master Array is never mutated.
+- **Selection Sort (`selectionSortAmountDescending`):** Manual maximum-index selection over the unsorted suffix ($O(n^2)$ worst/best). Non-mutating.
+- **Linear Search (`linearSearchTransactions`):** Sequential $O(n)$ scan across Transaction ID, description, source account, destination account, and amount, instrumented to report exact records examined.
+
+---
+
+## 9. Transaction Processing Workflow
+
+```text
+Transaction Request (UI or direct API call)
+  -> Business-Logic Validation (finite positive amount, active registered accounts, sufficient funds)
+  -> FIFO Queue Staging (TransactionQueue.enqueue -> status: PENDING -> PROCESSING)
+  -> Rule-Based Fraud & AML Set Scan (FraudDetectionEngine + BlacklistManager)
+  -> Decision:
+       - CRITICAL (AML Blacklist or > ₹2,00,000 outbound) -> FAILED + Alert + Linked List node (no balance change)
+       - HIGH (₹1,00,001–₹2,00,000 outbound or Velocity Burst) -> FLAGGED + Alert + Linked List node (no balance change)
+       - Clean -> Atomic integer-paise balance update (AccountHashMap) -> COMPLETED + Array Ledger + Linked List + Undo Stack
+  -> Queue Cleanup (try/finally dequeue) -> localStorage Save -> Live UI Refresh
+```
+
+---
+
+## 10. Fraud Detection Rules
+
+OBSIDIAN uses three deterministic, rule-based academic checks (no machine learning):
+1. **`RULE-AML-SET` (CRITICAL):** Checks sender and receiver IDs (plus masked account numbers) against `BlacklistManager` (`Set.has()`). Intercepts as `FAILED` with zero balance mutation and zero ghost account creation.
+2. **`RULE-HV-01` (HIGH / CRITICAL):** Outbound withdrawals and transfers exceeding `₹1,00,000` are held as `FLAGGED` (HIGH); amounts exceeding `₹2,00,000` are rejected as `FAILED` (CRITICAL).
+3. **`RULE-VEL-04` (HIGH):** Tracks a 60-second sliding execution window; attempting a 4th transaction within 60 seconds flags the burst as `FLAGGED`.
+
+---
+
+## 11. Persistence Approach
+
+State is stored locally in the browser across six validated `localStorage` keys:
+- `obsidian_accounts_v1`
+- `obsidian_transactions_v1`
+- `obsidian_undo_stack_v1`
+- `obsidian_blacklist_v1`
+- `obsidian_alerts_v1`
+- `obsidian_settings_v1`
+
+On load, every key is parsed and schema-validated; malformed payloads fall back cleanly to default demo state without crashing, while valid user data (including empty lists) is never overwritten. Historical seed records (`TXN001`–`TXN128`) are separated from the live session Undo Stack so opening balances remain coherent.
+
+---
+
+## 12. How to Run the Application
+
+### Option 1: VS Code Live Server (Recommended)
 1. Open the `Intelligent-Banking-System` folder in VS Code.
-2. Right-click `index.html` and select **Open with Live Server**.
+2. Right-click `index.html` and click **Open with Live Server**.
 
 ### Option 2: Python Local HTTP Server
 ```bash
 cd "Intelligent-Banking-System"
 python3 -m http.server 8000
 ```
-Open `http://localhost:8000` in your browser.
+Open `http://localhost:8000` in any modern web browser.
 
 ---
 
-## Disclaimer
+## 13. Testing Performed
 
-OBSIDIAN is a client-side academic simulation built to demonstrate Data Structures and Algorithms. It uses deterministic rule-based checks (not machine learning) and does not connect to real banks or payment networks.
+Automated Node.js verification suites tested:
+- **Syntax & Static Integrity:** All 10 JavaScript files pass syntax validation; `index.html` contains zero duplicate DOM IDs and zero inline `onclick` handlers; 100% of `app.js` DOM IDs exist in `index.html`.
+- **Core Data Structures:** Stack LIFO & duplicate guard, Queue FIFO head-index compaction, Linked List `head`/`tail` invariants across append/prepend/remove, Hash Map collision chaining & lookup stats, and Set uniqueness/normalization.
+- **Banking & Fraud Logic:** Integer-paise decimal precision (`0.10 + 0.20`), direct `TransactionProcessor` validation enforcement, frozen-account blocking, ghost-account prevention, AML blacklist interception, high-value & velocity rules, atomic transfer settlement, and LIFO Undo for deposit/withdrawal/transfer.
+- **UI, Export & Persistence:** All 8 section routes, SVG analytics rendering, account search/filtering, application confirmation dialog (zero `window.confirm` calls), RFC-4180 CSV escaping with formula-injection protection, isolated Queue FIFO sandbox, corrupted `localStorage` recovery, and Reset Demo Data.
+
+---
+
+## 14. Known Limitations
+
+- **Client-side only:** Data lives in a single browser's `localStorage` and is not synced across devices or protected by server-side encryption/authentication.
+- **Educational Linked List:** The Audit Trail Linked List is an in-memory pointer structure reconstructed from persisted ledger records on reload, not a cryptographically signed or tamper-proof banking audit log.
+- **Synchronous Queue Processing:** Real submitted transactions drain through the FIFO Queue synchronously; the Data Structures Lab includes an isolated Queue sandbox to step through Enqueue/Dequeue interactively.
+
+---
+
+## 15. Educational / Demo Disclaimer
+
+OBSIDIAN is an educational banking simulation. It does not connect to real bank accounts or process real financial transactions. Data is stored locally in this browser.

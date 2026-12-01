@@ -490,6 +490,7 @@
                                 <option value="date-asc">Date: Oldest First</option>
                                 <option value="amount-asc">Amount: Low &rarr; High (Bubble Sort)</option>
                                 <option value="amount-desc">Amount: High &rarr; Low (Selection Sort)</option>
+                                <option value="type-asc">Type: Alphabetical (A &rarr; Z)</option>
                             </select>
 
                             <button class="btn btn-outline" id="btn-clear-filters" type="button" style="padding: 8px 14px; font-size: 0.84rem;">Clear Filters</button>
@@ -563,6 +564,9 @@
                                     <span>Transfer</span>
                                 </button>
                             </div>
+
+                            <!-- Persistent Inline Result / Validation Banner -->
+                            <div class="inline-feedback-banner hidden" id="txn-form-feedback" role="status" aria-live="polite"></div>
 
                             <!-- Form 1: Deposit -->
                             <form class="txn-form active" id="form-deposit" novalidate>
@@ -755,6 +759,23 @@
                         <button class="btn btn-primary" id="btn-open-link-account-modal" type="button">
                             + Register New Account
                         </button>
+                    </div>
+
+                    <!-- Accounts Search & Status Filter Toolbar -->
+                    <div class="transactions-toolbar">
+                        <div class="toolbar-filters">
+                            <div class="filter-input-group">
+                                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                <input type="text" id="account-filter-search" placeholder="Search accounts by ID, Holder Name, IFSC, or Branch..." aria-label="Search accounts">
+                            </div>
+                            <select class="filter-select" id="account-filter-status" aria-label="Filter accounts by status">
+                                <option value="all">All Statuses</option>
+                                <option value="Active">Active</option>
+                                <option value="Frozen">Frozen</option>
+                            </select>
+                            <button class="btn btn-outline" id="btn-clear-account-filters" type="button" style="padding: 8px 14px; font-size: 0.84rem;">Clear</button>
+                        </div>
+                        <span id="accounts-filter-summary" style="font-size: 0.82rem; color: var(--secondary-text);">Showing 0 accounts</span>
                     </div>
 
                     <div class="accounts-overview-grid" id="accounts-grid-container"></div>
@@ -980,6 +1001,8 @@
                                         <th>Record ID</th>
                                         <th>Transaction ID</th>
                                         <th>Event Type</th>
+                                        <th>Account</th>
+                                        <th>Description</th>
                                         <th>Amount (₹)</th>
                                         <th>Status</th>
                                         <th>Timestamp</th>
@@ -1031,19 +1054,27 @@
                             </p>
                             <div class="ds-lab-kv-row" id="ds-stack-kv"></div>
                             <div class="ds-sample-list" id="ds-stack-samples"></div>
+                            <div class="ds-lab-controls">
+                                <button class="btn btn-outline" id="btn-ds-stack-undo" type="button" style="padding: 7px 13px; font-size: 0.8rem;">Undo Top Transaction (LIFO)</button>
+                            </div>
                         </div>
 
-                        <!-- 3. Queue Inspector -->
+                        <!-- 3. Queue Inspector + Isolated FIFO Sandbox -->
                         <div class="ds-lab-card">
                             <div class="ds-lab-header">
                                 <h3>3. Queue (FIFO) — Processing Pipeline</h3>
                                 <span class="ds-badge" id="matrix-badge-queue">QUEUE (0 PENDING)</span>
                             </div>
                             <p class="ds-lab-explain">
-                                Head-indexed <code>TransactionQueue</code> with lazy compaction (O(1) amortized <code>enqueue</code> &amp; <code>dequeue</code>). Because browser transactions process synchronously, the queue empties immediately upon completion or rejection — no queued items are fabricated.
+                                Head-indexed <code>TransactionQueue</code> with lazy compaction (O(1) amortized). Live transactions drain synchronously; use the isolated FIFO sandbox below to step through Enqueue/Dequeue without touching real balances.
                             </p>
                             <div class="ds-lab-kv-row" id="ds-queue-kv"></div>
                             <div class="ds-lab-output" id="ds-queue-detail"></div>
+                            <div class="ds-lab-controls">
+                                <button class="btn btn-primary" id="btn-ds-queue-enqueue" type="button" style="padding: 7px 12px; font-size: 0.8rem;">Sandbox: Enqueue FIFO</button>
+                                <button class="btn btn-outline" id="btn-ds-queue-dequeue" type="button" style="padding: 7px 12px; font-size: 0.8rem;">Sandbox: Dequeue Front</button>
+                            </div>
+                            <div class="ds-lab-output" id="ds-queue-sandbox-output">Isolated FIFO Demo Queue: empty (0 items). Click "Sandbox: Enqueue FIFO" to stage sample items.</div>
                         </div>
 
                         <!-- 4. Hash Map Inspector + Interactive Lookup -->
@@ -1105,6 +1136,7 @@
                             <div class="ds-lab-controls">
                                 <button class="btn btn-primary" id="btn-ds-run-bubble" type="button" style="padding: 8px 14px; font-size: 0.82rem;">Run Bubble Sort (Amount Low &rarr; High)</button>
                                 <button class="btn btn-black" id="btn-ds-run-selection" type="button" style="padding: 8px 14px; font-size: 0.82rem;">Run Selection Sort (Amount High &rarr; Low)</button>
+                                <button class="btn btn-outline" id="btn-ds-run-date" type="button" style="padding: 8px 14px; font-size: 0.82rem;">Run Date Sort (Newest First)</button>
                             </div>
                             <div class="ds-lab-output" id="ds-sort-output">Click either algorithm above to execute on live ledger records and inspect input order, sorted result, comparisons, and swaps.</div>
                         </div>
@@ -1339,6 +1371,29 @@
                     </div>
                 </section>
             </main>
+
+            <footer class="app-disclaimer-footer" role="contentinfo">
+                OBSIDIAN is an educational banking simulation. It does not connect to real bank accounts or process real financial transactions. Data is stored locally in this browser.
+            </footer>
+        </div>
+    </div>
+
+    <!-- =================================================================
+         MODAL 0: APPLICATION CONFIRMATION DIALOG (Replaces browser confirm)
+         ================================================================= -->
+    <div class="modal-overlay" id="confirm-dialog-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title">
+        <div class="modal-container" style="max-width: 460px;">
+            <div class="modal-header">
+                <h3 id="confirm-dialog-title">Confirm Action</h3>
+                <button class="modal-close-btn" id="confirm-dialog-close-btn" type="button" aria-label="Cancel confirmation">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirm-dialog-message" style="font-size: 0.92rem; color: var(--primary-text); white-space: pre-line; line-height: 1.55;"></p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" id="confirm-dialog-cancel-btn" type="button">Cancel</button>
+                <button class="btn btn-primary" id="confirm-dialog-confirm-btn" type="button">Confirm</button>
+            </div>
         </div>
     </div>
 
