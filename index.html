@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IntelliBank | Banking Transaction & Fraud Alert System</title>
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="assets/logo.png">
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- =================================================================
+             SIDEBAR NAVIGATION
+             ================================================================= -->
+        <aside class="sidebar" id="app-sidebar">
+            <div class="sidebar-header">
+                <img src="assets/logo.png" alt="IntelliBank Logo" class="brand-logo-img">
+                <div class="brand-info">
+                    <span class="brand-name">Intelli<span>Bank</span></span>
+                    <span class="brand-tagline">Fintech DS Lab</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section-title">Core Operations</div>
+                <ul>
+                    <li class="nav-item">
+                        <a class="nav-link active" data-section="dashboard">
+                            <!-- Dashboard Icon -->
+                            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-section="transactions">
+                            <!-- Transactions Icon -->
+                            <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                            <span>Transactions</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-section="new-transaction">
+                            <!-- Plus / Transfer Icon -->
+                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+                            <span>New Transaction</span>
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="nav-section-title">Security & Ledger</div>
+                <ul>
+                    <li class="nav-item">
+                        <a class="nav-link" data-section="fraud-alerts">
+                            <!-- Shield Alert Icon -->
+                            <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                            <span>Fraud Alerts</span>
+                            <span class="nav-badge danger">4</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-section="accounts">
+                            <!-- Wallet / User Icon -->
+                            <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M7 15h0M2 9.5h20"></path></svg>
+                            <span>Accounts</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-section="settings">
+                            <!-- Settings Gear Icon -->
+                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                            <span>Settings</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="system-status-pill">
+                    <span class="status-dot"></span>
+                    <span>System Online • Stage 1 Ready</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Mobile Sidebar Overlay -->
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+        <!-- =================================================================
+             MAIN WRAPPER & TOP HEADER
+             ================================================================= -->
+        <div class="main-wrapper">
+            <header class="top-header">
+                <div class="header-left">
+                    <button class="mobile-toggle-btn" id="mobile-toggle-btn" aria-label="Toggle navigation menu">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                    </button>
+                    <div class="page-title-group">
+                        <h1 id="header-page-title">Dashboard</h1>
+                        <span class="page-welcome-text">Welcome back, Alex Morgan</span>
+                    </div>
+                </div>
+
+                <div class="header-center">
+                    <div class="header-search">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input type="text" placeholder="Search by Transaction ID, Beneficiary or Amount..." aria-label="Search transactions">
+                    </div>
+                </div>
+
+                <div class="header-right">
+                                        <!-- Undo Button (Stage 3 Stack ADT) -->
+                    <button class="btn btn-outline" id="btn-undo-header" type="button" title="Undo Last Transaction (Stack LIFO)" style="padding: 7px 13px; font-size: 0.82rem; gap: 6px;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path></svg>
+                        <span>Undo</span>
+                        <span class="badge badge-neutral" id="header-stack-badge" style="font-size: 0.68rem; padding: 1px 6px;">0</span>
+                    </button>
+
+                    <!-- Notification Bell with Dropdown -->
+                    <div class="notification-wrapper">
+                        <button class="icon-btn" id="notification-bell-btn" aria-label="View security notifications">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                            <span class="icon-badge" id="header-alert-badge">4</span>
+                        </button>
+
+                        <div class="notification-dropdown" id="notification-dropdown">
+                            <div class="notification-dropdown-header">
+                                <span>Security & Fraud Alerts</span>
+                                <span class="badge badge-danger" id="header-dropdown-badge">4 New</span>
+                            </div>
+                            <div id="header-notifications-list">
+                                <div class="notification-item">
+                                    <div class="notification-icon-indicator"></div>
+                                    <div>
+                                        <h4>High-value transfer flagged</h4>
+                                        <p>₹1,50,000 to XXXX-9921 exceeded normal limit</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="notification-dropdown-footer">
+                                <a href="javascript:void(0)" id="header-view-alerts-link">View all fraud alerts &rarr;</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- User Profile section -->
+                    <div class="user-profile">
+                        <div class="user-avatar">AM</div>
+                        <div class="user-meta">
+                            <span class="user-name">Alex Morgan</span>
+                            <span class="user-role">Premium Savings</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- =============================================================
+                 CONTENT VIEWPORT SECTIONS
+                 ============================================================= -->
+            <main class="content-area">
+
+                <!-- =========================================================
+                     SECTION 1: DASHBOARD
+                     ========================================================= -->
+                <section class="page-section active" id="section-dashboard">
+                    <div class="section-banner">
+                        <div class="section-banner-title">
+                            <h2>Dashboard Overview</h2>
+                            <p>Real-time balance, recent transactions, and fraud heuristics snapshot</p>
+                        </div>
+                        <div class="stage-badge">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                            <span>Stage 1: Common UI Foundation Active</span>
+                        </div>
+                    </div>
+
+                    <!-- Four Statistic Cards -->
+                    <div class="stats-grid">
+                        <!-- Stat 1: Total Balance -->
+                        <div class="stat-card">
+                            <div class="stat-content">
+                                <span class="stat-label">Total Balance</span>
+                                <span class="stat-value highlight-orange" id="dashboard-total-balance">₹2,45,800</span>
+                                <div class="stat-footer">
+                                    <span class="stat-trend positive">+₹12,400</span>
+                                    <span class="stat-subtext">vs last month</span>
+                                </div>
+                            </div>
+                            <div class="stat-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+                            </div>
+                        </div>
+
+                        <!-- Stat 2: Total Transactions -->
+                        <div class="stat-card">
+                            <div class="stat-content">
+                                <span class="stat-label">Total Transactions</span>
+                                <span class="stat-value" id="dashboard-total-transactions">128</span>
+                                <div class="stat-footer">
+                                    <span class="stat-trend neutral">All-time</span>
+                                    <span class="stat-subtext">8 pending settlement</span>
+                                </div>
+                            </div>
+                            <div class="stat-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                            </div>
+                        </div>
+
+                        <!-- Stat 3: Successful Transactions -->
+                        <div class="stat-card">
+                            <div class="stat-content">
+                                <span class="stat-label">Successful Transactions</span>
+                                <span class="stat-value" id="dashboard-successful-transactions">119</span>
+                                <div class="stat-footer">
+                                    <span class="stat-trend positive">93.0%</span>
+                                    <span class="stat-subtext">success rate</span>
+                                </div>
+                            </div>
+                            <div class="stat-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                            </div>
+                        </div>
+
+                        <!-- Stat 4: Fraud Alerts -->
+                        <div class="stat-card">
+                            <div class="stat-content">
+                                <span class="stat-label">Fraud Alerts</span>
+                                <span class="stat-value" id="dashboard-fraud-alerts-count" style="color: var(--danger);">4</span>
+                                <div class="stat-footer">
+                                    <span class="stat-trend danger">Requires Review</span>
+                                    <span class="stat-subtext" id="dashboard-fraud-alerts-subtext">2 critical alerts</span>
+                                </div>
+                            </div>
+                            <div class="stat-icon alert-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Middle Grid: Account Overview & Fraud Alerts Preview -->
+                    <div class="dashboard-middle-grid">
+                        <!-- Account Overview Card -->
+                        <div class="overview-card">
+                            <div class="card-title-bar">
+                                <h3>Primary Account Overview</h3>
+                                <span class="badge badge-success">Bank Status: Active</span>
+                            </div>
+
+                            <!-- Styled Virtual Banking Card -->
+                            <div class="bank-card-visual">
+                                <div class="bank-card-top">
+                                    <span class="bank-card-type">IntelliBank Premium</span>
+                                    <div class="bank-chip"></div>
+                                </div>
+                                <div class="bank-card-number">XXXX &nbsp; XXXX &nbsp; 4582</div>
+                                <div class="bank-card-bottom">
+                                    <div>
+                                        <div class="card-holder-label">Account Holder</div>
+                                        <div class="card-holder-name">Alex Morgan</div>
+                                    </div>
+                                    <div class="card-balance-block">
+                                        <div class="card-holder-label">Available Balance</div>
+                                        <div class="card-balance-value" id="dashboard-card-balance">₹2,45,800</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Detailed Account Specs -->
+                            <div class="account-detail-rows">
+                                <div class="detail-row-item">
+                                    <div class="label">Account Type</div>
+                                    <div class="val">Savings Account</div>
+                                </div>
+                                <div class="detail-row-item">
+                                    <div class="label">IFSC Routing Code</div>
+                                    <div class="val">INTL0004582</div>
+                                </div>
+                                <div class="detail-row-item">
+                                    <div class="label">Branch Name</div>
+                                    <div class="val">Bengaluru Tech Park</div>
+                                </div>
+                                <div class="detail-row-item">
+                                    <div class="label">Daily Transfer Limit</div>
+                                    <div class="val">₹1,00,000 / day</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Fraud Alerts Preview Card -->
+                        <div class="fraud-preview-card">
+                            <div class="card-title-bar">
+                                <h3>Fraud Alerts Preview</h3>
+                                <span class="badge badge-danger" id="dashboard-preview-alerts-badge">3 Unresolved</span>
+                            </div>
+
+                            <div class="alert-preview-list" id="dashboard-alert-preview-list">
+                                <!-- Alert 1 -->
+                                <div class="alert-preview-item severity-critical">
+                                    <div class="alert-item-header">
+                                        <span class="alert-item-title">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                                            High-Value Transaction Detected
+                                        </span>
+                                        <span class="severity-pill critical">Critical</span>
+                                    </div>
+                                    <p class="alert-item-desc">Transfer attempt of ₹1,50,000 exceeds 80% of daily threshold.</p>
+                                    <div class="alert-item-meta">
+                                        <span>Trigger: Threshold Rule #1</span>
+                                        <span>12 mins ago</span>
+                                    </div>
+                                </div>
+
+                                <!-- Alert 2 -->
+                                <div class="alert-preview-item severity-high">
+                                    <div class="alert-item-header">
+                                        <span class="alert-item-title">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                                            Rapid Successive Transactions
+                                        </span>
+                                        <span class="severity-pill high">High</span>
+                                    </div>
+                                    <p class="alert-item-desc">3 transactions logged within a 45-second burst interval.</p>
+                                    <div class="alert-item-meta">
+                                        <span>Trigger: Frequency Rule #4</span>
+                                        <span>42 mins ago</span>
+                                    </div>
+                                </div>
+
+                                <!-- Alert 3 -->
+                                <div class="alert-preview-item severity-critical">
+                                    <div class="alert-item-header">
+                                        <span class="alert-item-title">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                                            Blacklisted Account Interaction
+                                        </span>
+                                        <span class="severity-pill critical">Critical</span>
+                                    </div>
+                                    <p class="alert-item-desc">Attempted transfer to known suspicious beneficiary (XXXX-9921).</p>
+                                    <div class="alert-item-meta">
+                                        <span>Trigger: AML Blacklist Set</span>
+                                        <span>2 hours ago</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button class="view-all-alerts-btn" id="dashboard-to-alerts-btn">
+                                Open Complete Fraud Alerts Feed &rarr;
+                            </button>
+                        </div>
+                    </div>
+
+                                        <!-- STAGE 3: STACK VISUALIZATION (LIFO ADT) -->
+                    <div class="stack-visual-card">
+                        <div class="stack-visual-header">
+                            <div class="stack-title-group">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary-orange)" stroke-width="2.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                                <h3>Undo Stack Visualization (LIFO Principle)</h3>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span class="stack-size-badge" id="stack-count-display">Stack Size: 0</span>
+                                <button class="btn btn-outline" id="btn-undo-visual" type="button" style="padding: 6px 12px; font-size: 0.8rem;">
+                                    Undo Top Transaction
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="stack-container" id="undo-stack-container">
+                            <!-- Populated dynamically by appUI.renderStackVisualization -->
+                        </div>
+
+                        <div class="stack-footer-note">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                            <span><strong>LIFO Principle (Last-In, First-Out):</strong> The top transaction was executed most recently and is the first element popped when Undo is triggered.</span>
+                        </div>
+                    </div>
+
+                    <!-- Recent Transactions Table Card -->
+                    <div class="transactions-table-card">
+                        <div class="table-header-row">
+                            <div class="card-title-bar" style="margin-bottom: 0;">
+                                <h3>Recent Transactions</h3>
+                            </div>
+                            <button class="btn btn-outline" id="dashboard-view-all-txns-btn">
+                                View Full Ledger
+                            </button>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="data-table" id="dashboard-recent-transactions-table">
+                                <thead>
+                                    <tr>
+                                        <th>Transaction ID</th>
+                                        <th>Date &amp; Time</th>
+                                        <th>Description</th>
+                                        <th>Type</th>
+                                        <th>Amount (₹)</th>
+                                        <th>Account</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dashboard-recent-transactions-tbody">
+                                    <tr>
+                                        <td><span class="txn-id-code">TXN-89241</span></td>
+                                        <td>Nov 09, 2026, 10:30 AM</td>
+                                        <td>Salary Direct Deposit - Apex Corp</td>
+                                        <td><span class="type-tag deposit">Deposit</span></td>
+                                        <td><span class="txn-amount positive">+₹1,25,000</span></td>
+                                        <td><span class="badge badge-success">Completed</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="txn-id-code">TXN-89240</span></td>
+                                        <td>Nov 08, 2026, 04:15 PM</td>
+                                        <td>Cloud Server Subscription Renewal</td>
+                                        <td><span class="type-tag withdrawal">Withdrawal</span></td>
+                                        <td><span class="txn-amount negative">-₹4,599</span></td>
+                                        <td><span class="badge badge-success">Completed</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="txn-id-code">TXN-89239</span></td>
+                                        <td>Nov 08, 2026, 01:20 PM</td>
+                                        <td>Transfer to Rahul Sharma (HDFC)</td>
+                                        <td><span class="type-tag transfer">Transfer</span></td>
+                                        <td><span class="txn-amount negative">-₹15,000</span></td>
+                                        <td><span class="badge badge-warning">Pending</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="txn-id-code">TXN-89238</span></td>
+                                        <td>Nov 07, 2026, 06:45 PM</td>
+                                        <td>ATM Cash Withdrawal (City Center)</td>
+                                        <td><span class="type-tag withdrawal">Withdrawal</span></td>
+                                        <td><span class="txn-amount negative">-₹10,000</span></td>
+                                        <td><span class="badge badge-success">Completed</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="txn-id-code">TXN-89237</span></td>
+                                        <td>Nov 06, 2026, 08:12 PM</td>
+                                        <td>Transfer to Flagged Beneficiary (AML)</td>
+                                        <td><span class="type-tag transfer">Transfer</span></td>
+                                        <td><span class="txn-amount negative">-₹85,000</span></td>
+                                        <td><span class="badge badge-danger">Failed</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="txn-id-code">TXN-89236</span></td>
+                                        <td>Nov 05, 2026, 11:05 AM</td>
+                                        <td>UPI Merchant Refund - Order #8821</td>
+                                        <td><span class="type-tag deposit">Deposit</span></td>
+                                        <td><span class="txn-amount positive">+₹1,450</span></td>
+                                        <td><span class="badge badge-success">Completed</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =========================================================
+                     SECTION 2: TRANSACTIONS
+                     ========================================================= -->
+                <section class="page-section" id="section-transactions">
+                    <div class="section-banner">
+                        <div class="section-banner-title">
+                            <h2>Transaction History & Ledger</h2>
+                            <p>Full chronological record of all deposits, withdrawals, and account transfers</p>
+                        </div>
+                        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                            <button class="btn btn-outline" id="btn-undo-transactions" type="button" title="Undo Last Transaction (Stack LIFO)">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path></svg>
+                                <span>Undo Last Txn</span>
+                                <span class="badge badge-neutral" id="txn-stack-badge" style="font-size: 0.72rem; padding: 2px 6px;">0</span>
+                            </button>
+                            <button class="btn btn-primary" id="btn-goto-new-txn">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                <span>New Transaction</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Academic Data Structures & Algorithms Info Panel (Stage 4 Complete Matrix) -->
+                    <div class="ds-info-grid" style="grid-template-columns: repeat(3, 1fr);">
+                        <div class="ds-card">
+                            <div class="ds-card-top">
+                                <h4>Transaction Storage</h4>
+                                <span class="ds-badge" id="matrix-badge-array">ARRAY (128)</span>
+                            </div>
+                            <p>Stores all banking transactions chronologically with contiguous memory indexing.</p>
+                            <span class="ds-complexity">Append: O(1) amortized</span>
+                        </div>
+                        <div class="ds-card">
+                            <div class="ds-card-top">
+                                <h4>Undo Engine</h4>
+                                <span class="ds-badge" id="matrix-badge-stack">STACK (LIFO)</span>
+                            </div>
+                            <p>Reverses recent completed transactions in strict Last-In, First-Out order.</p>
+                            <span class="ds-complexity">Push / Pop / Peek: O(1)</span>
+                        </div>
+                        <div class="ds-card">
+                            <div class="ds-card-top">
+                                <h4>Processing Engine</h4>
+                                <span class="ds-badge" id="matrix-badge-queue">QUEUE (FIFO)</span>
+                            </div>
+                            <p>Schedules incoming requests in sequential arrival order to prevent race conditions.</p>
+                            <span class="ds-complexity">Enqueue / Dequeue: O(1)</span>
+                        </div>
+                        <div class="ds-card">
+                            <div class="ds-card-top">
+                                <h4>Account Management</h4>
+                                <span class="ds-badge" id="matrix-badge-hashmap">HASH MAP</span>
+                            </div>
+                            <p>Direct hash indexing of account portfolios and real-time balance mutation.</p>
+                            <span class="ds-complexity">Lookup &amp; Put: O(1) avg</span>
+                        </div>
+                        <div class="ds-card">
+                            <div class="ds-card-top">
+                                <h4>Audit Trail Chain</h4>
+                                <span class="ds-badge" id="matrix-badge-linkedlist">LINKED LIST</span>
+                            </div>
+                            <p>Chronological chain of validated transactions &amp; reversal audit nodes.</p>
+                            <span class="ds-complexity">Append to Tail: O(1)</span>
+                        </div>
+                        <div class="ds-card">
+                            <div class="ds-card-top">
+                                <h4>Fraud AML Registry</h4>
+                                <span class="ds-badge" id="matrix-badge-set">SET ADT</span>
+                            </div>
+                            <p>High-speed membership verification preventing duplicate blacklisted accounts.</p>
+                            <span class="ds-complexity">Membership Check: O(1)</span>
+                        </div>
+                    </div>
+
+                    <!-- Toolbar Filters -->
+                    <div class="transactions-toolbar">
+                        <div class="toolbar-filters">
+                            <div class="filter-input-group">
+                                <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                <input type="text" id="txn-filter-search" placeholder="Filter by Txn ID or Description...">
+                            </div>
+
+                            <select class="filter-select" id="txn-filter-type">
+                                <option value="all">All Types</option>
+                                <option value="DEPOSIT">Deposit</option>
+                                <option value="WITHDRAWAL">Withdrawal</option>
+                                <option value="TRANSFER">Transfer</option>
+                            </select>
+
+                            <select class="filter-select" id="txn-filter-status">
+                                <option value="all">All Statuses</option>
+                                <option value="COMPLETED">Completed</option>
+                                <option value="PENDING">Pending</option>
+                                <option value="FAILED">Failed</option>
+                                <option value="FLAGGED">Flagged</option>
+                                <option value="REVERSED">Reversed</option>
+                            </select>
+
+                            <select class="filter-select" id="txn-filter-sort">
+                                <option value="date-desc">Sort: Date (Newest First)</option>
+                                <option value="date-asc">Sort: Date (Oldest First)</option>
+                                <option value="amount-asc">Sort: Amount (Low &rarr; High [Bubble Sort])</option>
+                                <option value="amount-desc">Sort: Amount (High &rarr; Low [Selection Sort])</option>
+                            </select>
+
+                            <button class="btn btn-outline" id="btn-clear-filters" type="button" style="padding: 8px 14px; font-size: 0.85rem;">Clear Filters</button>
+                        </div>
+
+                        <div>
+                            <button class="btn btn-outline" id="btn-export-ledger">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                <span>Export CSV</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Complete Transactions Table -->
+                    <div class="transactions-table-card">
+                        <div class="table-responsive">
+                            <table class="data-table" id="full-transactions-table">
+                                <thead>
+                                    <tr>
+                                        <th>Transaction ID</th>
+                                        <th>Date &amp; Time</th>
+                                        <th>Description</th>
+                                        <th>Type</th>
+                                        <th>Amount (₹)</th>
+                                        <th>Account</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="full-transactions-tbody">
+                                    <tr>
+                                        <td><span class="txn-id-code">TXN-89241</span></td>
+                                        <td>Nov 09, 2026, 10:30 AM</td>
+                                        <td>Salary Direct Deposit - Apex Corp</td>
+                                        <td><span class="type-tag deposit">Deposit</span></td>
+                                        <td><span class="txn-amount positive">+₹1,25,000</span></td>
+                                        <td><span class="badge badge-success">Completed</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="txn-id-code">TXN-89240</span></td>
+                                        <td>Nov 08, 2026, 04:15 PM</td>
+                                        <td>Cloud Server Subscription Renewal</td>
+                                        <td><span class="type-tag withdrawal">Withdrawal</span></td>
+                                        <td><span class="txn-amount negative">-₹4,599</span></td>
+                                        <td><span class="badge badge-success">Completed</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="txn-id-code">TXN-89239</span></td>
+                                        <td>Nov 08, 2026, 01:20 PM</td>
+                                        <td>Transfer to Rahul Sharma (HDFC)</td>
+                                        <td><span class="type-tag transfer">Transfer</span></td>
+                                        <td><span class="txn-amount negative">-₹15,000</span></td>
+                                        <td><span class="badge badge-warning">Pending</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="txn-id-code">TXN-89238</span></td>
+                                        <td>Nov 07, 2026, 06:45 PM</td>
+                                        <td>ATM Cash Withdrawal (City Center)</td>
+                                        <td><span class="type-tag withdrawal">Withdrawal</span></td>
+                                        <td><span class="txn-amount negative">-₹10,000</span></td>
+                                        <td><span class="badge badge-success">Completed</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="txn-id-code">TXN-89237</span></td>
+                                        <td>Nov 06, 2026, 08:12 PM</td>
+                                        <td>Transfer to Flagged Beneficiary (AML)</td>
+                                        <td><span class="type-tag transfer">Transfer</span></td>
+                                        <td><span class="txn-amount negative">-₹85,000</span></td>
+                                        <td><span class="badge badge-danger">Failed</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="txn-id-code">TXN-89236</span></td>
+                                        <td>Nov 05, 2026, 11:05 AM</td>
+                                        <td>UPI Merchant Refund - Order #8821</td>
+                                        <td><span class="type-tag deposit">Deposit</span></td>
+                                        <td><span class="txn-amount positive">+₹1,450</span></td>
+                                        <td><span class="badge badge-success">Completed</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="txn-id-code">TXN-89235</span></td>
+                                        <td>Nov 04, 2026, 03:22 PM</td>
+                                        <td>Electric Utility Bill Payment</td>
+                                        <td><span class="type-tag withdrawal">Withdrawal</span></td>
+                                        <td><span class="txn-amount negative">-₹3,820</span></td>
+                                        <td><span class="badge badge-success">Completed</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="txn-id-code">TXN-89234</span></td>
+                                        <td>Nov 03, 2026, 09:40 AM</td>
+                                        <td>Client Project Milestone Escrow</td>
+                                        <td><span class="type-tag deposit">Deposit</span></td>
+                                        <td><span class="txn-amount positive">+₹45,000</span></td>
+                                        <td><span class="badge badge-success">Completed</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination Footer -->
+                        <div class="table-pagination">
+                            <span id="txn-pagination-summary">Showing 128 recorded transactions</span>
+                            <div class="pagination-controls">
+                                <button class="page-btn active">1</button>
+                                <button class="page-btn">2</button>
+                                <button class="page-btn">3</button>
+                                <button class="page-btn">&gt;</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =========================================================
+                     SECTION 3: NEW TRANSACTION
+                     ========================================================= -->
+                <section class="page-section" id="section-new-transaction">
+                    <div class="section-banner">
+                        <div class="section-banner-title">
+                            <h2>New Banking Transaction</h2>
+                            <p>Submit deposit, withdrawal or fund transfer requests for processing</p>
+                        </div>
+                        <div class="stage-badge">
+                            <span>Integration Anchor Ready for Member 2 &amp; 3</span>
+                        </div>
+                    </div>
+
+                    <div class="new-txn-layout">
+                        <!-- Left Form Card with 3 Operation Tabs -->
+                        <div class="transaction-tabs-card">
+                            <div class="txn-type-tabs">
+                                <button class="txn-tab-btn active" data-tab="deposit">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+                                    <span>Deposit</span>
+                                </button>
+                                <button class="txn-tab-btn" data-tab="withdrawal">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+                                    <span>Withdrawal</span>
+                                </button>
+                                <button class="txn-tab-btn" data-tab="transfer">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+                                    <span>Transfer</span>
+                                </button>
+                            </div>
+
+                            <!-- Form 1: Deposit -->
+                            <form class="txn-form active" id="form-deposit">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="deposit-account">Destination Account</label>
+                                        <select id="deposit-account" class="form-control" required></select>
+                                        <span class="form-hint" id="deposit-account-hint">Loading balance...</span>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="deposit-mode">Deposit Channel</label>
+                                        <select id="deposit-mode" class="form-control">
+                                            <option value="neft">NEFT / Net Banking</option>
+                                            <option value="cash">Branch Cash Counter</option>
+                                            <option value="cheque">Cheque Clearance</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="deposit-amount">Deposit Amount</label>
+                                    <div class="input-currency-wrapper">
+                                        <span class="currency-symbol">₹</span>
+                                        <input type="number" id="deposit-amount" class="form-control" placeholder="0.00" min="1" step="any" required>
+                                    </div>
+                                    <span class="form-hint">Must be greater than zero. Added immediately to account balance.</span>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="deposit-remarks">Transaction Remarks (Optional)</label>
+                                    <input type="text" id="deposit-remarks" class="form-control" placeholder="e.g. Consulting income, savings deposit">
+                                </div>
+
+                                <div>
+                                    <button type="submit" class="btn btn-primary" style="width: 100%;">
+                                        Deposit Funds
+                                    </button>
+                                </div>
+                            </form>
+
+                            <!-- Form 2: Withdrawal -->
+                            <form class="txn-form" id="form-withdrawal">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="withdrawal-account">Debit From Account</label>
+                                        <select id="withdrawal-account" class="form-control" required></select>
+                                        <span class="form-hint" id="withdrawal-account-hint">Loading balance...</span>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="withdrawal-channel">Withdrawal Channel</label>
+                                        <select id="withdrawal-channel" class="form-control">
+                                            <option value="atm">Automated Teller (ATM)</option>
+                                            <option value="cheque">Self Cheque</option>
+                                            <option value="counter">Branch Cashier</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="withdrawal-amount">Withdrawal Amount</label>
+                                    <div class="input-currency-wrapper">
+                                        <span class="currency-symbol">₹</span>
+                                        <input type="number" id="withdrawal-amount" class="form-control" placeholder="0.00" min="1" step="any" required>
+                                    </div>
+                                    <span class="form-hint">Must be greater than zero and cannot exceed available account balance.</span>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="withdrawal-remarks">Withdrawal Remarks (Optional)</label>
+                                    <input type="text" id="withdrawal-remarks" class="form-control" placeholder="e.g. Travel cash, emergency withdrawal">
+                                </div>
+
+                                <div>
+                                    <button type="submit" class="btn btn-primary" style="width: 100%;">
+                                        Withdraw Funds
+                                    </button>
+                                </div>
+                            </form>
+
+                            <!-- Form 3: Transfer -->
+                            <form class="txn-form" id="form-transfer">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="transfer-from-account">From Account (Sender)</label>
+                                        <select id="transfer-from-account" class="form-control" required></select>
+                                        <span class="form-hint" id="transfer-from-hint">Loading sender balance...</span>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="transfer-to-account">To Account (Receiver)</label>
+                                        <select id="transfer-to-account" class="form-control" required></select>
+                                        <span class="form-hint" id="transfer-to-hint">Must be different from sender</span>
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="transfer-method">Transfer Protocol</label>
+                                        <select id="transfer-method" class="form-control">
+                                            <option value="imps">IMPS (Instant Settlement)</option>
+                                            <option value="neft">NEFT (Hourly Batch)</option>
+                                            <option value="rtgs">RTGS (High Value &gt; ₹2 Lakhs)</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="transfer-amount">Transfer Amount</label>
+                                        <div class="input-currency-wrapper">
+                                            <span class="currency-symbol">₹</span>
+                                            <input type="number" id="transfer-amount" class="form-control" placeholder="0.00" min="1" step="any" required>
+                                        </div>
+                                        <span class="form-hint">Atomic transaction: both balances change synchronously.</span>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="transfer-note">Purpose / Description (Optional)</label>
+                                    <input type="text" id="transfer-note" class="form-control" placeholder="e.g. Monthly payment, rent, vendor invoice">
+                                </div>
+
+                                <div>
+                                    <button type="submit" class="btn btn-primary" style="width: 100%;">
+                                        Initiate Transfer
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Right Column: Integration Architecture Guide -->
+                        <div class="integration-card">
+                            <h3>
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary-orange)" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+                                <span>Execution Architecture</span>
+                            </h3>
+
+                            <div class="pipeline-steps">
+                                <div class="pipeline-step">
+                                    <div class="step-num">1</div>
+                                    <div class="step-content">
+                                        <h4>UI Input Collection</h4>
+                                        <p>Stage 1 extracts form values with validation anchors ready.</p>
+                                        <span class="step-tag">Member 1 | Stage 1 &amp; 2</span>
+                                    </div>
+                                </div>
+
+                                <div class="pipeline-step">
+                                    <div class="step-num">2</div>
+                                    <div class="step-content">
+                                        <h4>FIFO Processing Queue</h4>
+                                        <p>Enqueues transaction to prevent race conditions and concurrent double-spends.</p>
+                                        <span class="step-tag">Member 2 | Queue ADT</span>
+                                    </div>
+                                </div>
+
+                                <div class="pipeline-step">
+                                    <div class="step-num">3</div>
+                                    <div class="step-content">
+                                        <h4>Fraud &amp; Blacklist Scan</h4>
+                                        <p>Checks beneficiary Set blacklist and evaluates velocity rules before debit.</p>
+                                        <span class="step-tag">Member 3 | Set &amp; Heuristics</span>
+                                    </div>
+                                </div>
+
+                                <div class="pipeline-step">
+                                    <div class="step-num">4</div>
+                                    <div class="step-content">
+                                        <h4>Ledger Append &amp; Undo Stack</h4>
+                                        <p>Appends transaction node to Linked List and pushes to Stack for undo support.</p>
+                                        <span class="step-tag">Member 1 &amp; 2 | Stack &amp; List</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =========================================================
+                     SECTION 4: FRAUD ALERTS
+                     ========================================================= -->
+                <section class="page-section" id="section-fraud-alerts">
+                    <div class="section-banner">
+                        <div class="section-banner-title">
+                            <h2>Fraud Detection &amp; Security Alerts</h2>
+                            <p>Real-time rule engines, anomaly logs, and automated threat notifications</p>
+                        </div>
+                        <div class="stage-badge">
+                            <span>Member 3 Fraud Module Hook Ready</span>
+                        </div>
+                    </div>
+
+                    <!-- Alerts Metric Summary Cards -->
+                    <div class="alerts-summary-grid">
+                        <div class="alert-counter-card critical">
+                            <div>
+                                <div class="stat-label">Critical Severity</div>
+                                <div class="stat-value" id="alert-count-critical" style="color: var(--danger);">2</div>
+                            </div>
+                            <span class="badge badge-danger">Immediate Action</span>
+                        </div>
+                        <div class="alert-counter-card high">
+                            <div>
+                                <div class="stat-label">High Severity</div>
+                                <div class="stat-value" id="alert-count-high" style="color: #EA580C;">1</div>
+                            </div>
+                            <span class="badge badge-warning">High Risk</span>
+                        </div>
+                        <div class="alert-counter-card medium">
+                            <div>
+                                <div class="stat-label">Medium Severity</div>
+                                <div class="stat-value" id="alert-count-medium" style="color: var(--warning);">1</div>
+                            </div>
+                            <span class="badge badge-neutral">Investigate</span>
+                        </div>
+                        <div class="alert-counter-card resolved">
+                            <div>
+                                <div class="stat-label">Resolved / Cleared</div>
+                                <div class="stat-value" id="alert-count-resolved" style="color: var(--success);">14</div>
+                            </div>
+                            <span class="badge badge-success">Clean Audit</span>
+                        </div>
+                    </div>
+
+                                        <!-- STAGE 4: BLACKLIST SET ADT DEMONSTRATION & MANAGEMENT -->
+                    <div class="transactions-table-card" style="margin-bottom: 24px;">
+                        <div class="card-title-bar">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                                <h3>AML Blacklist Registry (Set ADT Demonstration)</h3>
+                            </div>
+                            <span class="ds-badge" id="blacklist-set-size-badge">Set Size: 6 Unique Entries</span>
+                        </div>
+                        <p style="font-size: 0.82rem; color: var(--secondary-text); margin-bottom: 16px;">
+                            Demonstrates JavaScript <code>Set ADT</code>: O(1) instantaneous membership check and mathematical uniqueness guarantee (duplicate accounts cannot be inserted).
+                        </p>
+
+                        <div style="display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
+                            <input type="text" id="blacklist-input-add" class="form-control" placeholder="e.g. ACC-FLAG-99 or 501004829104" style="max-width: 320px;">
+                            <button class="btn btn-primary" id="btn-add-blacklist" type="button" style="padding: 8px 16px; font-size: 0.85rem;">
+                                Add to Blacklist Set
+                            </button>
+                            <button class="btn btn-outline" id="btn-reset-blacklist" type="button" style="padding: 8px 16px; font-size: 0.85rem;">
+                                Reset Default Set
+                            </button>
+                        </div>
+
+                        <div style="background: #F9FAFB; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px;">
+                            <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--secondary-text); font-weight: 700; margin-bottom: 8px;">
+                                Current Blacklisted Entities in Set (O(1) Membership Lookup):
+                            </div>
+                            <div id="blacklist-chips-container" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <!-- Populated dynamically by appUI.renderBlacklistChips -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Feed of Detailed Alerts -->
+                    <div class="alerts-feed-wrapper" id="fraud-alerts-container">
+                        <!-- Alert Card 1 -->
+                        <div class="alert-full-card severity-critical">
+                            <div class="alert-card-top">
+                                <div class="alert-card-headline">
+                                    <span class="severity-pill critical">Critical</span>
+                                    <h3>High-Value Transaction Threshold Violation</h3>
+                                </div>
+                                <span class="alert-rule-tag">Rule ID: RULE-HV-01</span>
+                            </div>
+                            <div class="alert-card-body">
+                                An outward fund transfer attempt of ₹1,50,000 exceeded the established single-transaction threshold of ₹1,00,000 for standard savings tier accounts. Execution was put on temporary administrative hold.
+                            </div>
+                            <div class="alert-card-details">
+                                <div class="alert-detail-item">
+                                    <div class="lbl">Trigger Txn ID</div>
+                                    <div class="val">TXN-89243</div>
+                                </div>
+                                <div class="alert-detail-item">
+                                    <div class="lbl">Target Beneficiary</div>
+                                    <div class="val">XXXX XXXX 9921</div>
+                                </div>
+                                <div class="alert-detail-item">
+                                    <div class="lbl">Anomaly Score</div>
+                                    <div class="val">0.94 / 1.00</div>
+                                </div>
+                                <div class="alert-detail-item">
+                                    <div class="lbl">Logged Timestamp</div>
+                                    <div class="val">Today, 10:18 AM</div>
+                                </div>
+                            </div>
+                            <div class="alert-card-actions">
+                                <button class="btn btn-outline" onclick="appUI.showToast('Stage 1 Preview: Member 3 alert dismissal hook.', 'warning')">Dismiss Alert</button>
+                                <button class="btn btn-primary" onclick="appUI.showToast('Stage 1 Preview: Member 3 audit review workflow.', 'success')">Verify &amp; Review</button>
+                            </div>
+                        </div>
+
+                        <!-- Alert Card 2 -->
+                        <div class="alert-full-card severity-high">
+                            <div class="alert-card-top">
+                                <div class="alert-card-headline">
+                                    <span class="severity-pill high">High</span>
+                                    <h3>High Frequency Burst Transactions (Rapid Successive Velocity)</h3>
+                                </div>
+                                <span class="alert-rule-tag">Rule ID: RULE-VEL-04</span>
+                            </div>
+                            <div class="alert-card-body">
+                                3 consecutive debit requests detected within 45 seconds originating from an unfamiliar IP address range. Velocity threshold limit for rapid repeated transfers was triggered.
+                            </div>
+                            <div class="alert-card-details">
+                                <div class="alert-detail-item">
+                                    <div class="lbl">Trigger Txn ID</div>
+                                    <div class="val">TXN-89242</div>
+                                </div>
+                                <div class="alert-detail-item">
+                                    <div class="lbl">Frequency Window</div>
+                                    <div class="val">3 txns in 45 sec</div>
+                                </div>
+                                <div class="alert-detail-item">
+                                    <div class="lbl">Anomaly Score</div>
+                                    <div class="val">0.82 / 1.00</div>
+                                </div>
+                                <div class="alert-detail-item">
+                                    <div class="lbl">Logged Timestamp</div>
+                                    <div class="val">Today, 09:48 AM</div>
+                                </div>
+                            </div>
+                            <div class="alert-card-actions">
+                                <button class="btn btn-outline" onclick="appUI.showToast('Stage 1 Preview: Member 3 alert dismissal hook.', 'warning')">Dismiss Alert</button>
+                                <button class="btn btn-primary" onclick="appUI.showToast('Stage 1 Preview: Member 3 audit review workflow.', 'success')">Lock Account Temporarily</button>
+                            </div>
+                        </div>
+
+                        <!-- Alert Card 3 -->
+                        <div class="alert-full-card severity-critical">
+                            <div class="alert-card-top">
+                                <div class="alert-card-headline">
+                                    <span class="severity-pill critical">Critical</span>
+                                    <h3>Known Fraud Blacklist Entity Match</h3>
+                                </div>
+                                <span class="alert-rule-tag">Rule ID: RULE-AML-SET</span>
+                            </div>
+                            <div class="alert-card-body">
+                                Destination account matched an entry in the centralized anti-money laundering blacklist Set (O(1) lookup). Outgoing funds transfer was immediately intercepted and rejected.
+                            </div>
+                            <div class="alert-card-details">
+                                <div class="alert-detail-item">
+                                    <div class="lbl">Trigger Txn ID</div>
+                                    <div class="val">TXN-89237</div>
+                                </div>
+                                <div class="alert-detail-item">
+                                    <div class="lbl">Flagged Account</div>
+                                    <div class="val">XXXX XXXX 8832</div>
+                                </div>
+                                <div class="alert-detail-item">
+                                    <div class="lbl">Blacklist Category</div>
+                                    <div class="val">Phishing / Unauthorized</div>
+                                </div>
+                                <div class="alert-detail-item">
+                                    <div class="lbl">Logged Timestamp</div>
+                                    <div class="val">Nov 06, 08:12 PM</div>
+                                </div>
+                            </div>
+                            <div class="alert-card-actions">
+                                <button class="btn btn-black" onclick="appUI.showToast('Stage 1 Preview: Member 3 AML Report generator.', 'success')">View AML Dossier</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =========================================================
+                     SECTION 5: ACCOUNTS
+                     ========================================================= -->
+                <section class="page-section" id="section-accounts">
+                    <div class="section-banner">
+                        <div class="section-banner-title">
+                            <h2>Bank Accounts Portfolio</h2>
+                            <p>Overview of active accounts, branch affiliations, and transfer allowances</p>
+                        </div>
+                        <button class="btn btn-outline" onclick="appUI.showToast('Stage 1 Notice: Additional account linking handled in future stages.')">
+                            + Link New Account
+                        </button>
+                    </div>
+
+                    <div class="accounts-overview-grid">
+                        <!-- Primary Account Card -->
+                        <div class="account-manage-card">
+                            <div>
+                                <div class="account-manage-top">
+                                    <span class="account-type-badge">Primary Savings</span>
+                                    <span class="badge badge-success">Active</span>
+                                </div>
+                                <div class="account-num-display">XXXX XXXX 4582</div>
+                                <div class="account-balance-large" id="account-acc101-balance">
+                                    ₹2,45,800 <span>Available</span>
+                                </div>
+
+                                <div class="account-limits-box">
+                                    <div class="limit-row">
+                                        <span>Daily Transfer Quota</span>
+                                        <strong>₹35,000 / ₹1,00,000 used</strong>
+                                    </div>
+                                    <div class="progress-bar-bg">
+                                        <div class="progress-bar-fill" style="width: 35%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="account-detail-rows" style="margin-top: 10px;">
+                                <div class="detail-row-item">
+                                    <div class="label">Holder Name</div>
+                                    <div class="val">Alex Morgan</div>
+                                </div>
+                                <div class="detail-row-item">
+                                    <div class="label">Branch IFSC</div>
+                                    <div class="val">INTL0004582</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Secondary / Business Account Card -->
+                        <div class="account-manage-card">
+                            <div>
+                                <div class="account-manage-top">
+                                    <span class="account-type-badge" style="background: #E0E7FF; color: #4338CA;">Current Account</span>
+                                    <span class="badge badge-success">Active</span>
+                                </div>
+                                <div class="account-num-display">XXXX XXXX 1109</div>
+                                <div class="account-balance-large" id="account-acc102-balance">
+                                    ₹50,000 <span>Available</span>
+                                </div>
+
+                                <div class="account-limits-box">
+                                    <div class="limit-row">
+                                        <span>Daily Commercial Quota</span>
+                                        <strong>₹1,20,000 / ₹10,00,000 used</strong>
+                                    </div>
+                                    <div class="progress-bar-bg">
+                                        <div class="progress-bar-fill" style="width: 12%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="account-detail-rows" style="margin-top: 10px;">
+                                <div class="detail-row-item">
+                                    <div class="label">Enterprise Entity</div>
+                                    <div class="val">Morgan Innovations LLP</div>
+                                </div>
+                                <div class="detail-row-item">
+                                    <div class="label">Branch IFSC</div>
+                                    <div class="val">INTL0001099</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KYC & Security Overview Box -->
+                    <div class="transactions-table-card">
+                        <div class="card-title-bar">
+                            <h3>Account Security &amp; Compliance Details</h3>
+                        </div>
+                        <div class="account-detail-rows" style="grid-template-columns: repeat(4, 1fr);">
+                            <div class="detail-row-item">
+                                <div class="label">KYC Verification Status</div>
+                                <div class="val" style="color: var(--success);">Fully Verified (Level 3)</div>
+                            </div>
+                            <div class="detail-row-item">
+                                <div class="label">Two-Factor Authentication</div>
+                                <div class="val" style="color: var(--success);">Enabled (TOTP &amp; SMS)</div>
+                            </div>
+                            <div class="detail-row-item">
+                                <div class="label">Nominee Registered</div>
+                                <div class="val">Elena Morgan (Spouse)</div>
+                            </div>
+                            <div class="detail-row-item">
+                                <div class="label">Data Structure Model</div>
+                                <div class="val">O(1) Hash Map (Member 2)</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =========================================================
+                     SECTION 6: SETTINGS
+                     ========================================================= -->
+                <section class="page-section" id="section-settings">
+                    <div class="section-banner">
+                        <div class="section-banner-title">
+                            <h2>System &amp; Security Settings</h2>
+                            <p>Configure preferences, security thresholds, and inspect project architecture</p>
+                        </div>
+                        <div class="stage-badge">
+                            <span>Visual Settings Placeholder</span>
+                        </div>
+                    </div>
+
+                    <div class="settings-grid">
+                        <div class="settings-nav-card">
+                            <button class="settings-tab-btn active">General Preferences</button>
+                            <button class="settings-tab-btn">Security &amp; 2FA</button>
+                            <button class="settings-tab-btn">Fraud Alert Rules</button>
+                            <button class="settings-tab-btn">Project Architecture</button>
+                        </div>
+
+                        <div class="settings-content-card">
+                            <!-- Block 1: Security Toggles -->
+                            <div class="settings-section-block">
+                                <h3>Security Preferences</h3>
+                                <p>Control notification triggers and transaction verification requirements.</p>
+
+                                <div class="setting-toggle-row">
+                                    <div class="setting-info">
+                                        <h4>Real-Time Fraud Heuristic Scanning</h4>
+                                        <p>Inspect every outbound transaction with Member 3's fraud detection engine.</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+
+                                <div class="setting-toggle-row">
+                                    <div class="setting-info">
+                                        <h4>Enforce Set-Based Blacklist Checking</h4>
+                                        <p>Block transactions destined for accounts present in AML blacklists.</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+
+                                <div class="setting-toggle-row">
+                                    <div class="setting-info">
+                                        <h4>Instant SMS &amp; In-App Push Alerts</h4>
+                                        <p>Dispatch high-priority notifications for high-value or unusual debit attempts.</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+
+                                                        <!-- Block: Reset Demo Data -->
+                            <div class="settings-section-block">
+                                <h3>Data Persistence &amp; Demo Controls</h3>
+                                <p>Manage browser local storage, transaction logs, and account balances.</p>
+                                <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; flex-wrap: wrap; gap: 12px;">
+                                    <div class="setting-info">
+                                        <h4>Reset Application to Default State</h4>
+                                        <p>Restores initial demo balances (₹2,45,800 for ACC101) and re-populates seed transactions.</p>
+                                    </div>
+                                    <button class="btn btn-danger" id="btn-reset-demo-data" type="button">Reset Demo Data</button>
+                                </div>
+                            </div>
+
+                            <!-- Block 2: College DS Project Team Matrix -->
+                            <div class="settings-section-block">
+                                <h3>Data Structures Project Architecture Matrix</h3>
+                                <p>System division of responsibilities across the three project members:</p>
+
+                                <div class="account-limits-box">
+                                    <div style="margin-bottom: 8px;">
+                                        <strong style="color: var(--primary-orange);">Member 1 (Current Role):</strong>
+                                        <span style="font-size: 0.85rem; color: #444;"> Stage 1 Setup &amp; Common UI, Stage 2 Transaction Engine, Stage 3 Stack ADT &amp; Undo Mechanism, Stage 4 Master Integration.</span>
+                                    </div>
+                                    <div style="margin-bottom: 8px;">
+                                        <strong style="color: var(--primary-black);">Member 2:</strong>
+                                        <span style="font-size: 0.85rem; color: #444;"> Transaction Queue ADT, Account Hash Map, Linked List Audit Trail Ledger, and Pipeline Execution Coordinator.</span>
+                                    </div>
+                                    <div>
+                                        <strong style="color: var(--danger);">Member 3:</strong>
+                                        <span style="font-size: 0.85rem; color: #444;"> Fraud Detection Rule Engines, Set ADT Blacklist Membership, Anomaly Scoring, and Severity Alert Management.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- =================================================================
+         GLOBAL TOAST NOTIFICATION CONTAINER
+         ================================================================= -->
+        <!-- =================================================================
+         TRANSACTION DETAILS MODAL (STAGE 2)
+         ================================================================= -->
+    <div class="modal-overlay" id="transaction-detail-modal" role="dialog" aria-modal="true">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 id="modal-detail-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary-orange)" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                    <span>Transaction Details</span>
+                </h3>
+                <button class="modal-close-btn" id="modal-close-btn" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body-content">
+                <!-- Populated dynamically by appUI.showTransactionDetails -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-black" id="modal-close-action-btn" type="button">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- =================================================================
+         JAVASCRIPT MODULE SCRIPTS
+         (Placeholder scripts loaded in order for Stage 1 architectural readiness)
+         ================================================================= -->
+    <script src="js/stack.js"></script>
+    <script src="js/queue.js"></script>
+    <script src="js/linkedList.js"></script>
+    <script src="js/accounts.js"></script>
+    <script src="js/blacklist.js"></script>
+    <script src="js/alerts.js"></script>
+    <script src="js/fraudDetection.js"></script>
+    <script src="js/processing.js"></script>
+    <script src="js/transactions.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
+
