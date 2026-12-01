@@ -114,6 +114,18 @@ class TransactionQueue {
     }
 
     /**
+     * Inspect the rear item without removing it
+     * Time Complexity: O(1)
+     * @returns {Object|null}
+     */
+    rear() {
+        if (this.isEmpty()) {
+            return null;
+        }
+        return this.storage[this.storage.length - 1];
+    }
+
+    /**
      * Check if the queue has no active elements
      * Time Complexity: O(1)
      * @returns {boolean}

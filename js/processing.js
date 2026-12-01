@@ -66,8 +66,12 @@ const TransactionProcessor = (function () {
             if (!toAccount) {
                 return { valid: false, message: 'A destination account is required for deposits.' };
             }
-            if (!AccountsModule.hasAccount(toAccount) && !isBlacklistedIdentifier(toAccount)) {
+            const dest = AccountsModule.getAccount(toAccount);
+            if (!dest && !isBlacklistedIdentifier(toAccount)) {
                 return { valid: false, message: `Destination account "${toAccount}" is not registered.` };
+            }
+            if (dest && String(dest.status || 'Active').toLowerCase() !== 'active') {
+                return { valid: false, message: `Destination account ${dest.id} is ${dest.status} and cannot accept deposits.` };
             }
         } else if (type === 'WITHDRAWAL') {
             if (!fromAccount) {
@@ -76,6 +80,9 @@ const TransactionProcessor = (function () {
             const account = AccountsModule.getAccount(fromAccount);
             if (!account) {
                 return { valid: false, message: `Source account "${fromAccount}" is not registered.` };
+            }
+            if (String(account.status || 'Active').toLowerCase() !== 'active') {
+                return { valid: false, message: `Source account ${account.id} is ${account.status} and cannot be debited.` };
             }
             if (amount > account.balance) {
                 return {
@@ -94,17 +101,27 @@ const TransactionProcessor = (function () {
             if (!sender) {
                 return { valid: false, message: `Sender account "${fromAccount}" is not registered.` };
             }
+            if (String(sender.status || 'Active').toLowerCase() !== 'active') {
+                return { valid: false, message: `Sender account ${sender.id} is ${sender.status} and cannot initiate transfers.` };
+            }
             if (amount > sender.balance) {
                 return {
                     valid: false,
                     message: `Insufficient funds in ${sender.name} (${fromAccount}). Available balance: ₹${sender.balance.toLocaleString('en-IN')}.`
                 };
             }
+            const dest = AccountsModule.getAccount(toAccount);
             // Do not create ghost accounts: destination must be registered unless intercepted by AML blacklist
-            if (!AccountsModule.hasAccount(toAccount) && !isBlacklistedIdentifier(toAccount)) {
+            if (!dest && !isBlacklistedIdentifier(toAccount)) {
                 return {
                     valid: false,
                     message: `Destination account "${toAccount}" is not registered. Link the account before transferring.`
+                };
+            }
+            if (dest && String(dest.status || 'Active').toLowerCase() !== 'active') {
+                return {
+                    valid: false,
+                    message: `Destination account ${dest.id} is ${dest.status} and cannot receive transfers.`
                 };
             }
         }

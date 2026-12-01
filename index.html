@@ -11,7 +11,7 @@
 
     <div class="app-container">
         <!-- =================================================================
-             SIDEBAR NAVIGATION
+             SIDEBAR NAVIGATION (8 SECTIONS)
              ================================================================= -->
         <aside class="sidebar" id="app-sidebar" aria-label="Primary Navigation">
             <div class="sidebar-header">
@@ -23,7 +23,7 @@
             </div>
 
             <nav class="sidebar-nav">
-                <div class="nav-section-title">Core Operations</div>
+                <div class="nav-section-title">Banking</div>
                 <ul>
                     <li class="nav-item">
                         <a href="#dashboard" class="nav-link active" data-section="dashboard" aria-current="page">
@@ -43,21 +43,33 @@
                             <span>New Transaction</span>
                         </a>
                     </li>
-                </ul>
-
-                <div class="nav-section-title">Security &amp; Ledger</div>
-                <ul>
-                    <li class="nav-item">
-                        <a href="#fraud-alerts" class="nav-link" data-section="fraud-alerts">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                            <span>Fraud Alerts</span>
-                            <span class="nav-badge danger" id="sidebar-alert-badge">0</span>
-                        </a>
-                    </li>
                     <li class="nav-item">
                         <a href="#accounts" class="nav-link" data-section="accounts">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M7 15h0M2 9.5h20"></path></svg>
                             <span>Accounts</span>
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="nav-section-title">Security &amp; Architecture</div>
+                <ul>
+                    <li class="nav-item">
+                        <a href="#fraud-alerts" class="nav-link" data-section="fraud-alerts">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                            <span>Fraud &amp; Security</span>
+                            <span class="nav-badge danger" id="sidebar-alert-badge">0</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#audit-trail" class="nav-link" data-section="audit-trail">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>
+                            <span>Audit Trail</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#data-structures" class="nav-link" data-section="data-structures">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+                            <span>Data Structures</span>
                         </a>
                     </li>
                     <li class="nav-item">
@@ -103,14 +115,12 @@
                 </div>
 
                 <div class="header-right">
-                    <!-- Undo Button (Stack LIFO) -->
                     <button class="btn btn-outline" id="btn-undo-header" type="button" title="Undo Last Session Transaction (Stack LIFO)" style="padding: 7px 13px; font-size: 0.82rem; gap: 6px;">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path></svg>
                         <span>Undo</span>
                         <span class="badge badge-neutral" id="header-stack-badge" style="font-size: 0.68rem; padding: 1px 6px;">0</span>
                     </button>
 
-                    <!-- Notification Bell with Dropdown -->
                     <div class="notification-wrapper">
                         <button class="icon-btn" id="notification-bell-btn" type="button" aria-label="View security notifications" aria-expanded="false" aria-controls="notification-dropdown">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
@@ -129,7 +139,6 @@
                         </div>
                     </div>
 
-                    <!-- User Profile -->
                     <div class="user-profile">
                         <div class="user-avatar" aria-hidden="true">AM</div>
                         <div class="user-meta">
@@ -152,7 +161,7 @@
                     <div class="section-banner">
                         <div class="section-banner-title">
                             <h2>OBSIDIAN Banking Overview</h2>
-                            <p>Real-time account liquidity, transaction telemetry, and fraud surveillance</p>
+                            <p>Live account liquidity, financial analytics, transaction ledger, and rule-based fraud telemetry</p>
                         </div>
                         <div class="stage-badge">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
@@ -160,39 +169,48 @@
                         </div>
                     </div>
 
-                    <!-- Four Statistic Cards -->
-                    <div class="stats-grid">
-                        <!-- Stat 1: Total Balance -->
+                    <!-- Quick Actions Bar -->
+                    <div class="quick-actions-bar">
+                        <span class="quick-actions-label">Quick Actions</span>
+                        <div class="quick-actions-group">
+                            <button class="quick-action-btn primary-action" type="button" data-quick-action="deposit">+ Deposit</button>
+                            <button class="quick-action-btn" type="button" data-quick-action="withdrawal">&minus; Withdrawal</button>
+                            <button class="quick-action-btn" type="button" data-quick-action="transfer">&harr; Transfer</button>
+                            <button class="quick-action-btn" type="button" data-quick-action="transactions">Transactions Ledger</button>
+                            <button class="quick-action-btn" type="button" data-quick-action="fraud-alerts">Fraud &amp; Security</button>
+                        </div>
+                    </div>
+
+                    <!-- Six Live Summary Cards -->
+                    <div class="stats-grid-six">
                         <div class="stat-card">
                             <div class="stat-content">
-                                <span class="stat-label">Primary Balance (ACC101)</span>
+                                <span class="stat-label">Total Owned Balance</span>
                                 <span class="stat-value highlight-orange" id="dashboard-total-balance">₹0</span>
                                 <div class="stat-footer">
-                                    <span class="stat-trend positive" id="dashboard-balance-trend">Portfolio</span>
-                                    <span class="stat-subtext" id="dashboard-balance-subtext">Calculating...</span>
+                                    <span class="stat-trend positive" id="dashboard-balance-trend">Primary ACC101</span>
+                                    <span class="stat-subtext" id="dashboard-balance-subtext">0 accounts</span>
                                 </div>
                             </div>
                             <div class="stat-icon">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
                             </div>
                         </div>
 
-                        <!-- Stat 2: Total Transactions -->
                         <div class="stat-card">
                             <div class="stat-content">
                                 <span class="stat-label">Total Transactions</span>
                                 <span class="stat-value" id="dashboard-total-transactions">0</span>
                                 <div class="stat-footer">
-                                    <span class="stat-trend neutral">Ledger</span>
-                                    <span class="stat-subtext" id="dashboard-txns-subtext">0 pending</span>
+                                    <span class="stat-trend neutral">Array Ledger</span>
+                                    <span class="stat-subtext" id="dashboard-txns-subtext">0 failed • 0 reversed</span>
                                 </div>
                             </div>
                             <div class="stat-icon">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
                             </div>
                         </div>
 
-                        <!-- Stat 3: Successful Transactions -->
                         <div class="stat-card">
                             <div class="stat-content">
                                 <span class="stat-label">Completed Transactions</span>
@@ -203,14 +221,41 @@
                                 </div>
                             </div>
                             <div class="stat-icon">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                             </div>
                         </div>
 
-                        <!-- Stat 4: Fraud Alerts -->
                         <div class="stat-card">
                             <div class="stat-content">
-                                <span class="stat-label">Active Fraud Alerts</span>
+                                <span class="stat-label">Pending Transactions</span>
+                                <span class="stat-value" id="dashboard-pending-transactions">0</span>
+                                <div class="stat-footer">
+                                    <span class="stat-trend neutral">Awaiting</span>
+                                    <span class="stat-subtext">settlement status</span>
+                                </div>
+                            </div>
+                            <div class="stat-icon">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-content">
+                                <span class="stat-label">Flagged Transactions</span>
+                                <span class="stat-value" id="dashboard-flagged-transactions" style="color: #B45309;">0</span>
+                                <div class="stat-footer">
+                                    <span class="stat-trend danger">Held</span>
+                                    <span class="stat-subtext">zero balance impact</span>
+                                </div>
+                            </div>
+                            <div class="stat-icon">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-content">
+                                <span class="stat-label">Unresolved Fraud Alerts</span>
                                 <span class="stat-value" id="dashboard-fraud-alerts-count" style="color: var(--danger);">0</span>
                                 <div class="stat-footer">
                                     <span class="stat-trend danger" id="dashboard-fraud-alerts-status">Requires Review</span>
@@ -218,18 +263,44 @@
                                 </div>
                             </div>
                             <div class="stat-icon alert-icon">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Middle Grid: Account Overview & Fraud Alerts Preview -->
+                    <!-- Native HTML/CSS/SVG Financial Analytics -->
+                    <div class="analytics-grid">
+                        <div class="analytics-card">
+                            <div class="analytics-card-header">
+                                <h3>Activity Breakdown (Completed)</h3>
+                                <span class="analytics-card-sub">Deposits vs Withdrawals vs Transfers</span>
+                            </div>
+                            <div class="analytics-bars-list" id="analytics-activity-bars"></div>
+                        </div>
+
+                        <div class="analytics-card">
+                            <div class="analytics-card-header">
+                                <h3>Status Distribution</h3>
+                                <span class="analytics-card-sub">Live ledger statuses</span>
+                            </div>
+                            <div id="analytics-status-donut"></div>
+                        </div>
+
+                        <div class="analytics-card">
+                            <div class="analytics-card-header">
+                                <h3>Recent Daily Volume</h3>
+                                <span class="analytics-card-sub">Latest 7 active days</span>
+                            </div>
+                            <div class="analytics-svg-wrap" id="analytics-volume-chart"></div>
+                        </div>
+                    </div>
+
+                    <!-- Middle Grid: Primary Account Overview & Security Overview -->
                     <div class="dashboard-middle-grid">
-                        <!-- Account Overview Card -->
                         <div class="overview-card">
                             <div class="card-title-bar">
                                 <h3>Primary Account Overview</h3>
-                                <span class="badge badge-success">Account Status: Active</span>
+                                <span class="badge badge-success" id="dashboard-primary-status-badge">Active</span>
                             </div>
 
                             <div class="bank-card-visual">
@@ -252,8 +323,8 @@
 
                             <div class="account-detail-rows">
                                 <div class="detail-row-item">
-                                    <div class="label">Account Type</div>
-                                    <div class="val">Savings Account</div>
+                                    <div class="label">Account ID</div>
+                                    <div class="val">ACC101 (Savings)</div>
                                 </div>
                                 <div class="detail-row-item">
                                     <div class="label">IFSC Routing Code</div>
@@ -264,23 +335,42 @@
                                     <div class="val">Bengaluru Tech Park</div>
                                 </div>
                                 <div class="detail-row-item">
-                                    <div class="label">Daily Heuristic Limit</div>
-                                    <div class="val">₹1,00,000 / txn</div>
+                                    <div class="label">Heuristic Ceiling</div>
+                                    <div class="val">₹1,00,000 / outbound txn</div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Fraud Alerts Preview Card -->
+                        <!-- Security Overview Card -->
                         <div class="fraud-preview-card">
                             <div class="card-title-bar">
-                                <h3>Fraud Alerts Preview</h3>
+                                <h3>Security Overview</h3>
                                 <span class="badge badge-danger" id="dashboard-preview-alerts-badge">0 Unresolved</span>
+                            </div>
+
+                            <div class="security-mini-grid">
+                                <div class="security-mini-pill">
+                                    <div class="val" id="sec-mini-unresolved">0</div>
+                                    <div class="lbl">Unresolved</div>
+                                </div>
+                                <div class="security-mini-pill">
+                                    <div class="val" id="sec-mini-critical" style="color: var(--danger);">0</div>
+                                    <div class="lbl">Critical</div>
+                                </div>
+                                <div class="security-mini-pill">
+                                    <div class="val" id="sec-mini-high" style="color: #EA580C;">0</div>
+                                    <div class="lbl">High</div>
+                                </div>
+                                <div class="security-mini-pill">
+                                    <div class="val" id="sec-mini-blacklist">0</div>
+                                    <div class="lbl">Blacklist Set</div>
+                                </div>
                             </div>
 
                             <div class="alert-preview-list" id="dashboard-alert-preview-list"></div>
 
                             <button class="view-all-alerts-btn" id="dashboard-to-alerts-btn" type="button">
-                                Open Complete Fraud Alerts Feed &rarr;
+                                Open Fraud &amp; Security Center &rarr;
                             </button>
                         </div>
                     </div>
@@ -290,7 +380,7 @@
                         <div class="stack-visual-header">
                             <div class="stack-title-group">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary-orange)" stroke-width="2.5" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
-                                <h3>Session Undo Stack Visualization (LIFO Principle)</h3>
+                                <h3>Session Undo Stack (LIFO)</h3>
                             </div>
                             <div style="display: flex; align-items: center; gap: 10px;">
                                 <span class="stack-size-badge" id="stack-count-display">Stack Size: 0</span>
@@ -304,15 +394,15 @@
 
                         <div class="stack-footer-note">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-                            <span><strong>LIFO Principle (Last-In, First-Out):</strong> Completed session transactions are pushed onto the Stack and reversed from the top down without modifying historical sample records.</span>
+                            <span><strong>LIFO Order:</strong> Completed session transactions push onto the Stack and reverse from the top down without modifying historical sample entries.</span>
                         </div>
                     </div>
 
-                    <!-- Recent Transactions Table Card -->
+                    <!-- Recent Activity Table -->
                     <div class="transactions-table-card">
                         <div class="table-header-row">
                             <div class="card-title-bar" style="margin-bottom: 0;">
-                                <h3>Recent Transactions</h3>
+                                <h3>Recent Activity</h3>
                             </div>
                             <button class="btn btn-outline" id="dashboard-view-all-txns-btn" type="button">
                                 View Full Ledger
@@ -324,12 +414,13 @@
                                 <thead>
                                     <tr>
                                         <th>Transaction ID</th>
-                                        <th>Date &amp; Time</th>
-                                        <th>Description</th>
                                         <th>Type</th>
-                                        <th>Amount (₹)</th>
+                                        <th>Description</th>
                                         <th>Account</th>
+                                        <th>Amount (₹)</th>
+                                        <th>Date</th>
                                         <th>Status</th>
+                                        <th>Action</th>
                                     </tr>
                                 </thead>
                                 <tbody id="dashboard-recent-transactions-tbody"></tbody>
@@ -345,7 +436,7 @@
                     <div class="section-banner">
                         <div class="section-banner-title">
                             <h2>Transaction History &amp; Ledger</h2>
-                            <p>Complete searchable ledger with manual Bubble Sort, Selection Sort, and Linear Search</p>
+                            <p>Searchable ledger powered by manual Linear Search, Bubble Sort, and Selection Sort</p>
                         </div>
                         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                             <button class="btn btn-outline" id="btn-undo-transactions" type="button" title="Undo Last Session Transaction (Stack LIFO)">
@@ -360,74 +451,22 @@
                         </div>
                     </div>
 
-                    <!-- Live Data Structures Telemetry Panel -->
-                    <div class="ds-info-grid" style="grid-template-columns: repeat(3, 1fr);">
-                        <div class="ds-card">
-                            <div class="ds-card-top">
-                                <h4>Transaction Ledger</h4>
-                                <span class="ds-badge" id="matrix-badge-array">ARRAY (0)</span>
-                            </div>
-                            <p>Stores banking transactions chronologically with contiguous array indexing and manual O(n) Linear Search.</p>
-                            <span class="ds-complexity">Append: O(1) amortized &bull; Search: O(n)</span>
-                        </div>
-                        <div class="ds-card">
-                            <div class="ds-card-top">
-                                <h4>Undo History</h4>
-                                <span class="ds-badge" id="matrix-badge-stack">STACK (0 / LIFO)</span>
-                            </div>
-                            <p>Reverses eligible completed session transactions in strict Last-In, First-Out order.</p>
-                            <span class="ds-complexity">Push / Pop / Peek: O(1)</span>
-                        </div>
-                        <div class="ds-card">
-                            <div class="ds-card-top">
-                                <h4>Processing Queue</h4>
-                                <span class="ds-badge" id="matrix-badge-queue">QUEUE (0 PENDING)</span>
-                            </div>
-                            <p>Head-indexed FIFO queue staging every request in strict arrival order before settlement.</p>
-                            <span class="ds-complexity">Enqueue / Dequeue: O(1) amortized</span>
-                        </div>
-                        <div class="ds-card">
-                            <div class="ds-card-top">
-                                <h4>Account Registry</h4>
-                                <span class="ds-badge" id="matrix-badge-hashmap">HASH MAP (0 / 32)</span>
-                            </div>
-                            <p>Custom polynomial rolling hash map with separate chaining for account lookups and balance updates.</p>
-                            <span class="ds-complexity">Get / Put / Remove: O(1) avg</span>
-                        </div>
-                        <div class="ds-card">
-                            <div class="ds-card-top">
-                                <h4>Audit Trail Chain</h4>
-                                <span class="ds-badge" id="matrix-badge-linkedlist">LINKED LIST (0)</span>
-                            </div>
-                            <p>Singly linked head-to-tail chronological chain of validated transactions and reversal nodes.</p>
-                            <span class="ds-complexity">Tail Append: O(1) &bull; Search: O(n)</span>
-                        </div>
-                        <div class="ds-card">
-                            <div class="ds-card-top">
-                                <h4>AML Blacklist</h4>
-                                <span class="ds-badge" id="matrix-badge-set">SET ADT (0)</span>
-                            </div>
-                            <p>JavaScript Set enforcing entry uniqueness and instantaneous membership scanning before debit.</p>
-                            <span class="ds-complexity">Has / Add / Delete: O(1) avg</span>
-                        </div>
-                    </div>
-
-                    <!-- Toolbar Filters -->
+                    <!-- Filter, Date, Amount, Sort & Export Toolbar -->
                     <div class="transactions-toolbar">
                         <div class="toolbar-filters">
                             <div class="filter-input-group">
                                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                                <input type="text" id="txn-filter-search" placeholder="Linear Search: ID, Description, Account, Amount..." aria-label="Filter transactions">
+                                <input type="text" id="txn-filter-search" placeholder="Linear Search: ID, Description, Account, Amount..." aria-label="Search transactions">
                             </div>
 
-                            <select class="filter-select" id="txn-filter-type" aria-label="Filter by transaction type">
+                            <select class="filter-select" id="txn-filter-type" aria-label="Filter by type">
                                 <option value="all">All Types</option>
                                 <option value="DEPOSIT">Deposit</option>
                                 <option value="WITHDRAWAL">Withdrawal</option>
                                 <option value="TRANSFER">Transfer</option>
                             </select>
 
-                            <select class="filter-select" id="txn-filter-status" aria-label="Filter by transaction status">
+                            <select class="filter-select" id="txn-filter-status" aria-label="Filter by status">
                                 <option value="all">All Statuses</option>
                                 <option value="COMPLETED">Completed</option>
                                 <option value="PENDING">Pending</option>
@@ -436,20 +475,32 @@
                                 <option value="REVERSED">Reversed</option>
                             </select>
 
-                            <select class="filter-select" id="txn-filter-sort" aria-label="Sort transactions">
-                                <option value="date-desc">Sort: Date (Newest First)</option>
-                                <option value="date-asc">Sort: Date (Oldest First)</option>
-                                <option value="amount-asc">Sort: Amount (Low &rarr; High • Bubble Sort)</option>
-                                <option value="amount-desc">Sort: Amount (High &rarr; Low • Selection Sort)</option>
+                            <select class="filter-select" id="txn-filter-date" aria-label="Filter by date range">
+                                <option value="all">All Dates</option>
+                                <option value="today">Today</option>
+                                <option value="7d">Last 7 Days</option>
+                                <option value="30d">Last 30 Days</option>
                             </select>
 
-                            <button class="btn btn-outline" id="btn-clear-filters" type="button" style="padding: 8px 14px; font-size: 0.85rem;">Clear Filters</button>
+                            <input type="number" id="txn-filter-min" class="filter-amount-input" min="0" placeholder="Min ₹" aria-label="Minimum amount">
+                            <input type="number" id="txn-filter-max" class="filter-amount-input" min="0" placeholder="Max ₹" aria-label="Maximum amount">
+
+                            <select class="filter-select" id="txn-filter-sort" aria-label="Sort transactions">
+                                <option value="date-desc">Date: Newest First</option>
+                                <option value="date-asc">Date: Oldest First</option>
+                                <option value="amount-asc">Amount: Low &rarr; High (Bubble Sort)</option>
+                                <option value="amount-desc">Amount: High &rarr; Low (Selection Sort)</option>
+                            </select>
+
+                            <button class="btn btn-outline" id="btn-clear-filters" type="button" style="padding: 8px 14px; font-size: 0.84rem;">Clear Filters</button>
                         </div>
 
-                        <div>
-                            <button class="btn btn-outline" id="btn-export-ledger" type="button">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                                <span>Export CSV</span>
+                        <div class="export-actions-group">
+                            <button class="btn btn-outline" id="btn-export-filtered-csv" type="button" title="Export only currently filtered transactions">
+                                <span>Export Filtered CSV</span>
+                            </button>
+                            <button class="btn btn-black" id="btn-export-ledger" type="button" title="Export entire transaction ledger">
+                                <span>Export All CSV</span>
                             </button>
                         </div>
                     </div>
@@ -461,11 +512,12 @@
                                 <thead>
                                     <tr>
                                         <th>Transaction ID</th>
-                                        <th>Date &amp; Time</th>
-                                        <th>Description</th>
                                         <th>Type</th>
+                                        <th>Source</th>
+                                        <th>Destination</th>
+                                        <th>Description</th>
                                         <th>Amount (₹)</th>
-                                        <th>Account</th>
+                                        <th>Timestamp</th>
                                         <th>Status</th>
                                         <th>Action</th>
                                     </tr>
@@ -474,7 +526,6 @@
                             </table>
                         </div>
 
-                        <!-- Dynamic Pagination Footer -->
                         <div class="table-pagination">
                             <span id="txn-pagination-summary">Showing 0 transactions</span>
                             <div class="pagination-controls" id="txn-pagination-controls" role="navigation" aria-label="Ledger Pagination"></div>
@@ -489,7 +540,7 @@
                     <div class="section-banner">
                         <div class="section-banner-title">
                             <h2>New Banking Transaction</h2>
-                            <p>Submit deposit, withdrawal, or fund transfer requests through the security pipeline</p>
+                            <p>Submit deposit, withdrawal, or atomic transfer requests through the validation and fraud pipeline</p>
                         </div>
                         <div class="stage-badge">
                             <span>Transaction Processing Pipeline</span>
@@ -497,9 +548,8 @@
                     </div>
 
                     <div class="new-txn-layout">
-                        <!-- Left Form Card with 3 Operation Tabs -->
                         <div class="transaction-tabs-card">
-                            <div class="txn-type-tabs" role="tablist" aria-label="Transaction Type">
+                            <div class="txn-type-tabs" role="tablist" aria-label="Transaction Operation Type">
                                 <button class="txn-tab-btn active" type="button" role="tab" aria-selected="true" data-tab="deposit">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
                                     <span>Deposit</span>
@@ -533,21 +583,21 @@
                                 </div>
 
                                 <div class="form-group">
-                                    <label class="form-label" for="deposit-amount">Deposit Amount</label>
+                                    <label class="form-label" for="deposit-amount">Deposit Amount (₹)</label>
                                     <div class="input-currency-wrapper">
                                         <span class="currency-symbol">₹</span>
                                         <input type="number" id="deposit-amount" class="form-control" placeholder="0.00" min="1" step="any" required>
                                     </div>
-                                    <span class="form-hint">Must be a finite positive amount. Credited immediately upon approval.</span>
+                                    <span class="form-hint">Must be a finite positive amount. Frozen accounts cannot receive deposits.</span>
                                 </div>
 
                                 <div class="form-group">
-                                    <label class="form-label" for="deposit-remarks">Transaction Remarks (Optional)</label>
+                                    <label class="form-label" for="deposit-remarks">Description / Remarks (Optional, max 120 chars)</label>
                                     <input type="text" id="deposit-remarks" class="form-control" maxlength="120" placeholder="e.g. Consulting income, savings deposit">
                                 </div>
 
                                 <div>
-                                    <button type="submit" class="btn btn-primary" style="width: 100%;">
+                                    <button type="submit" id="btn-submit-deposit" class="btn btn-primary" style="width: 100%;">
                                         Deposit Funds
                                     </button>
                                 </div>
@@ -572,7 +622,7 @@
                                 </div>
 
                                 <div class="form-group">
-                                    <label class="form-label" for="withdrawal-amount">Withdrawal Amount</label>
+                                    <label class="form-label" for="withdrawal-amount">Withdrawal Amount (₹)</label>
                                     <div class="input-currency-wrapper">
                                         <span class="currency-symbol">₹</span>
                                         <input type="number" id="withdrawal-amount" class="form-control" placeholder="0.00" min="1" step="any" required>
@@ -581,12 +631,12 @@
                                 </div>
 
                                 <div class="form-group">
-                                    <label class="form-label" for="withdrawal-remarks">Withdrawal Remarks (Optional)</label>
+                                    <label class="form-label" for="withdrawal-remarks">Description / Remarks (Optional, max 120 chars)</label>
                                     <input type="text" id="withdrawal-remarks" class="form-control" maxlength="120" placeholder="e.g. Travel cash, vendor payout">
                                 </div>
 
                                 <div>
-                                    <button type="submit" class="btn btn-primary" style="width: 100%;">
+                                    <button type="submit" id="btn-submit-withdrawal" class="btn btn-primary" style="width: 100%;">
                                         Withdraw Funds
                                     </button>
                                 </div>
@@ -623,7 +673,7 @@
                                         </select>
                                     </div>
                                     <div class="form-group">
-                                        <label class="form-label" for="transfer-amount">Transfer Amount</label>
+                                        <label class="form-label" for="transfer-amount">Transfer Amount (₹)</label>
                                         <div class="input-currency-wrapper">
                                             <span class="currency-symbol">₹</span>
                                             <input type="number" id="transfer-amount" class="form-control" placeholder="0.00" min="1" step="any" required>
@@ -633,19 +683,19 @@
                                 </div>
 
                                 <div class="form-group">
-                                    <label class="form-label" for="transfer-note">Purpose / Description (Optional)</label>
+                                    <label class="form-label" for="transfer-note">Purpose / Description (Optional, max 120 chars)</label>
                                     <input type="text" id="transfer-note" class="form-control" maxlength="120" placeholder="e.g. Monthly payment, rent, vendor invoice">
                                 </div>
 
                                 <div>
-                                    <button type="submit" class="btn btn-primary" style="width: 100%;">
+                                    <button type="submit" id="btn-submit-transfer" class="btn btn-primary" style="width: 100%;">
                                         Initiate Transfer
                                     </button>
                                 </div>
                             </form>
                         </div>
 
-                        <!-- Right Column: Processing Pipeline Architecture -->
+                        <!-- Right Column: Processing Pipeline -->
                         <div class="integration-card">
                             <h3>
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary-orange)" stroke-width="2" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
@@ -657,8 +707,8 @@
                                     <div class="step-num">1</div>
                                     <div class="step-content">
                                         <h4>Input &amp; Account Validation</h4>
-                                        <p>Enforces positive finite amounts, registered accounts, and non-negative balance invariants.</p>
-                                        <span class="step-tag">Business Logic &amp; Hash Map</span>
+                                        <p>Enforces positive finite amounts, active registered accounts, and non-negative balance checks in business logic.</p>
+                                        <span class="step-tag">Validation &amp; Hash Map</span>
                                     </div>
                                 </div>
 
@@ -666,7 +716,7 @@
                                     <div class="step-num">2</div>
                                     <div class="step-content">
                                         <h4>FIFO Processing Queue</h4>
-                                        <p>Enqueues validated candidates in strict arrival order with duplicate-ID protection.</p>
+                                        <p>Enqueues validated candidates in strict arrival order with duplicate-ID protection and guaranteed cleanup.</p>
                                         <span class="step-tag">Queue ADT (FIFO)</span>
                                     </div>
                                 </div>
@@ -674,17 +724,17 @@
                                 <div class="pipeline-step">
                                     <div class="step-num">3</div>
                                     <div class="step-content">
-                                        <h4>Fraud &amp; Blacklist Scan</h4>
-                                        <p>Checks AML Set blacklist in O(1), evaluates ₹1,00,000 threshold, and tracks velocity bursts.</p>
-                                        <span class="step-tag">Set ADT &amp; Heuristics</span>
+                                        <h4>Rule-Based Fraud &amp; Blacklist Scan</h4>
+                                        <p>Checks AML Set blacklist, ₹1,00,000 outbound threshold, and 60-second velocity burst rule before any debit.</p>
+                                        <span class="step-tag">Set ADT &amp; Rules</span>
                                     </div>
                                 </div>
 
                                 <div class="pipeline-step">
                                     <div class="step-num">4</div>
                                     <div class="step-content">
-                                        <h4>Atomic Settlement &amp; Audit</h4>
-                                        <p>Mutates Hash Map balances atomically, appends Linked List node, updates Array, and pushes Undo Stack.</p>
+                                        <h4>Atomic Settlement, Audit &amp; Undo</h4>
+                                        <p>Updates Hash Map balances atomically, appends Linked List audit node, appends Array ledger, and pushes Stack.</p>
                                         <span class="step-tag">Hash Map &bull; List &bull; Stack</span>
                                     </div>
                                 </div>
@@ -694,48 +744,89 @@
                 </section>
 
                 <!-- =========================================================
-                     SECTION 4: FRAUD ALERTS
+                     SECTION 4: ACCOUNTS
+                     ========================================================= -->
+                <section class="page-section" id="section-accounts">
+                    <div class="section-banner">
+                        <div class="section-banner-title">
+                            <h2>Bank Accounts Portfolio</h2>
+                            <p>Manage registered accounts stored in the custom AccountHashMap, inspect balances, or freeze/activate accounts</p>
+                        </div>
+                        <button class="btn btn-primary" id="btn-open-link-account-modal" type="button">
+                            + Register New Account
+                        </button>
+                    </div>
+
+                    <div class="accounts-overview-grid" id="accounts-grid-container"></div>
+
+                    <div class="transactions-table-card">
+                        <div class="card-title-bar">
+                            <h3>Account Registry &amp; Hash Map Telemetry</h3>
+                        </div>
+                        <div class="account-detail-rows" style="grid-template-columns: repeat(4, 1fr);">
+                            <div class="detail-row-item">
+                                <div class="label">Hash Map Occupancy</div>
+                                <div class="val" id="accounts-hashmap-telemetry">0 accounts / 32 buckets</div>
+                            </div>
+                            <div class="detail-row-item">
+                                <div class="label">Active Accounts</div>
+                                <div class="val" id="accounts-active-count" style="color: var(--success);">0 Active</div>
+                            </div>
+                            <div class="detail-row-item">
+                                <div class="label">Frozen Accounts</div>
+                                <div class="val" id="accounts-frozen-count">0 Frozen</div>
+                            </div>
+                            <div class="detail-row-item">
+                                <div class="label">Collision Strategy</div>
+                                <div class="val">Separate Chaining (32 Buckets)</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =========================================================
+                     SECTION 5: FRAUD & SECURITY CENTER
                      ========================================================= -->
                 <section class="page-section" id="section-fraud-alerts">
                     <div class="section-banner">
                         <div class="section-banner-title">
-                            <h2>Fraud Detection &amp; Security Alerts</h2>
-                            <p>Real-time rule enforcement, AML Set blacklist controls, and incident resolution</p>
+                            <h2>Fraud &amp; Security Center</h2>
+                            <p>Rule-based fraud monitoring, AML Set blacklist management, and alert lifecycle controls</p>
                         </div>
                         <div class="stage-badge">
-                            <span>Fraud Monitoring Active</span>
+                            <span>Rule-Based Security Simulation</span>
                         </div>
                     </div>
 
-                    <!-- Alerts Metric Summary Cards -->
+                    <!-- Severity Summary Counters -->
                     <div class="alerts-summary-grid">
                         <div class="alert-counter-card critical">
                             <div>
-                                <div class="stat-label">Critical Severity</div>
+                                <div class="stat-label">Critical Unresolved</div>
                                 <div class="stat-value" id="alert-count-critical" style="color: var(--danger);">0</div>
                             </div>
                             <span class="badge badge-danger">Immediate Action</span>
                         </div>
                         <div class="alert-counter-card high">
                             <div>
-                                <div class="stat-label">High Severity</div>
+                                <div class="stat-label">High Unresolved</div>
                                 <div class="stat-value" id="alert-count-high" style="color: #EA580C;">0</div>
                             </div>
                             <span class="badge badge-warning">High Risk</span>
                         </div>
                         <div class="alert-counter-card medium">
                             <div>
-                                <div class="stat-label">Medium Severity</div>
+                                <div class="stat-label">Medium Unresolved</div>
                                 <div class="stat-value" id="alert-count-medium" style="color: var(--warning);">0</div>
                             </div>
                             <span class="badge badge-neutral">Investigate</span>
                         </div>
                         <div class="alert-counter-card resolved">
                             <div>
-                                <div class="stat-label">Resolved / Cleared</div>
+                                <div class="stat-label">Resolved Alerts</div>
                                 <div class="stat-value" id="alert-count-resolved" style="color: var(--success);">0</div>
                             </div>
-                            <span class="badge badge-success">Clean Audit</span>
+                            <span class="badge badge-success">Reviewed</span>
                         </div>
                     </div>
 
@@ -744,15 +835,15 @@
                         <div class="card-title-bar">
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                                <h3>AML Blacklist Registry (Set ADT)</h3>
+                                <h3>AML Blacklist Registry (JavaScript Set ADT)</h3>
                             </div>
                             <span class="ds-badge" id="blacklist-set-size-badge">Set Size: 0 Unique Entries</span>
                         </div>
-                        <p style="font-size: 0.82rem; color: var(--secondary-text); margin-bottom: 16px;">
-                            Backed by JavaScript <code>Set</code> for O(1) membership lookups and strict uniqueness enforcement (duplicate identifiers are automatically rejected).
+                        <p style="font-size: 0.82rem; color: var(--secondary-text); margin-bottom: 14px;">
+                            Identifiers stored in <code>BlacklistManager</code> (native <code>Set</code>) are checked in O(1) average time by <code>FraudDetectionEngine</code> before any balance mutation. Duplicate additions are rejected automatically.
                         </p>
 
-                        <div style="display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
+                        <div style="display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;">
                             <input type="text" id="blacklist-input-add" class="form-control" maxlength="40" placeholder="e.g. ACC-FLAG-99 or 501004829104" aria-label="Account identifier to blacklist" style="max-width: 320px;">
                             <button class="btn btn-primary" id="btn-add-blacklist" type="button" style="padding: 8px 16px; font-size: 0.85rem;">
                                 Add to Blacklist Set
@@ -764,10 +855,55 @@
 
                         <div style="background: #F9FAFB; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px;">
                             <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--secondary-text); font-weight: 700; margin-bottom: 8px;">
-                                Active Blacklisted Identifiers (O(1) Lookup):
+                                Active Blacklisted Identifiers (Click &times; to remove with confirmation):
                             </div>
                             <div id="blacklist-chips-container" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
                         </div>
+                    </div>
+
+                    <!-- Active Rule-Based Fraud Engine Specs -->
+                    <div class="transactions-table-card" style="margin-bottom: 24px;">
+                        <div class="card-title-bar">
+                            <h3>Implemented Rule-Based Fraud Checks</h3>
+                            <span class="badge badge-neutral">Deterministic Academic Rules</span>
+                        </div>
+                        <div class="account-detail-rows" style="grid-template-columns: repeat(3, 1fr);">
+                            <div class="detail-row-item">
+                                <div class="label">RULE-AML-SET (Critical)</div>
+                                <div class="val" style="font-size: 0.84rem; font-weight: 500; color: #444;">Blocks transactions matching any sender/receiver ID or masked number in the Blacklist Set (status: FAILED).</div>
+                            </div>
+                            <div class="detail-row-item">
+                                <div class="label">RULE-HV-01 (High / Critical)</div>
+                                <div class="val" style="font-size: 0.84rem; font-weight: 500; color: #444;">Flags outbound withdrawals/transfers &gt; ₹1,00,000 (FLAGGED) and rejects &gt; ₹2,00,000 (FAILED) with zero debit.</div>
+                            </div>
+                            <div class="detail-row-item">
+                                <div class="label">RULE-VEL-04 (High)</div>
+                                <div class="val" style="font-size: 0.84rem; font-weight: 500; color: #444;">Tracks a 60-second sliding execution window; flags the 4th transaction attempted within 60 seconds.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Alerts Filter Toolbar -->
+                    <div class="transactions-toolbar">
+                        <div class="toolbar-filters">
+                            <div class="filter-input-group">
+                                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                <input type="text" id="alert-filter-search" placeholder="Search alerts by ID, rule, txn ID, entity..." aria-label="Search fraud alerts">
+                            </div>
+                            <select class="filter-select" id="alert-filter-severity" aria-label="Filter alerts by severity">
+                                <option value="all">All Severities</option>
+                                <option value="CRITICAL">Critical</option>
+                                <option value="HIGH">High</option>
+                                <option value="MEDIUM">Medium</option>
+                            </select>
+                            <select class="filter-select" id="alert-filter-status" aria-label="Filter alerts by status">
+                                <option value="all">All Statuses</option>
+                                <option value="UNRESOLVED">Unresolved</option>
+                                <option value="RESOLVED">Resolved</option>
+                            </select>
+                            <button class="btn btn-outline" id="btn-clear-alert-filters" type="button" style="padding: 8px 14px; font-size: 0.84rem;">Clear</button>
+                        </div>
+                        <span id="alerts-filter-summary" style="font-size: 0.82rem; color: var(--secondary-text);">Showing 0 alerts</span>
                     </div>
 
                     <!-- Dynamic Feed of Security Alerts -->
@@ -775,80 +911,350 @@
                 </section>
 
                 <!-- =========================================================
-                     SECTION 5: ACCOUNTS
+                     SECTION 6: AUDIT TRAIL (SINGLY LINKED LIST)
                      ========================================================= -->
-                <section class="page-section" id="section-accounts">
+                <section class="page-section" id="section-audit-trail">
                     <div class="section-banner">
                         <div class="section-banner-title">
-                            <h2>Bank Accounts Portfolio</h2>
-                            <p>Live account directory stored in the custom AccountHashMap with O(1) lookups</p>
+                            <h2>Chronological Audit Trail</h2>
+                            <p>Live node traversal over the custom Singly Linked List (<code>TransactionLinkedList</code>) recording processed transactions and reversals</p>
                         </div>
-                        <button class="btn btn-primary" id="btn-open-link-account-modal" type="button">
-                            + Register New Account
-                        </button>
+                        <div class="stage-badge">
+                            <span>Singly Linked List Structure</span>
+                        </div>
                     </div>
 
-                    <!-- Dynamic Accounts Grid -->
-                    <div class="accounts-overview-grid" id="accounts-grid-container"></div>
-
-                    <!-- Security & Hash Map Overview Box -->
-                    <div class="transactions-table-card">
-                        <div class="card-title-bar">
-                            <h3>Account Security &amp; Hash Map Telemetry</h3>
+                    <!-- Linked List Pointer & Complexity Overview -->
+                    <div class="audit-concept-grid">
+                        <div class="audit-concept-card">
+                            <div class="lbl">Head Pointer (Oldest Node)</div>
+                            <div class="val" id="audit-head-id">NULL</div>
+                            <div class="desc">Entry point for O(n) sequential traversal.</div>
                         </div>
-                        <div class="account-detail-rows" style="grid-template-columns: repeat(4, 1fr);">
-                            <div class="detail-row-item">
-                                <div class="label">KYC Verification Status</div>
-                                <div class="val" style="color: var(--success);">Fully Verified (Level 3)</div>
+                        <div class="audit-concept-card">
+                            <div class="lbl">Tail Pointer (Newest Node)</div>
+                            <div class="val" id="audit-tail-id">NULL</div>
+                            <div class="desc">Enables O(1) tail insertion via <code>append()</code>.</div>
+                        </div>
+                        <div class="audit-concept-card">
+                            <div class="lbl">Total Linked Nodes</div>
+                            <div class="val" id="audit-node-count">0 Nodes</div>
+                            <div class="desc">Includes transactions and <code>REV-*</code> reversal nodes.</div>
+                        </div>
+                        <div class="audit-concept-card">
+                            <div class="lbl">Node Structure</div>
+                            <div class="val">{ data, next }</div>
+                            <div class="desc">Academic singly linked chain (in-memory, non-cryptographic).</div>
+                        </div>
+                    </div>
+
+                    <!-- Visual Head -> ... -> Tail -> NULL Chain Strip -->
+                    <div class="transactions-table-card" style="margin-bottom: 20px;">
+                        <div class="card-title-bar">
+                            <h3>Live Pointer Chain Preview (Head &amp; Latest Tail Nodes)</h3>
+                            <span class="ds-badge">head &rarr; next &rarr; tail &rarr; null</span>
+                        </div>
+                        <div class="linked-list-chain-strip" id="audit-ll-chain-strip"></div>
+                        <p style="font-size: 0.78rem; color: var(--secondary-text);">
+                            Each <code>TransactionNode</code> stores a transaction or reversal event in <code>node.data</code> and a reference to the chronologically subsequent node in <code>node.next</code>. Note: this Linked List is an educational pointer structure reconstructed from persisted ledger state, not a cryptographic hash chain.
+                        </p>
+                    </div>
+
+                    <!-- Audit Trail Table -->
+                    <div class="transactions-toolbar">
+                        <div class="toolbar-filters">
+                            <div class="filter-input-group">
+                                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                <input type="text" id="audit-filter-search" placeholder="Search Linked List nodes by Record ID, Txn ID, Type, Status..." aria-label="Search audit trail">
                             </div>
-                            <div class="detail-row-item">
-                                <div class="label">Two-Factor Authentication</div>
-                                <div class="val" style="color: var(--success);">Enabled (TOTP &amp; SMS)</div>
-                            </div>
-                            <div class="detail-row-item">
-                                <div class="label">Hash Map Occupancy</div>
-                                <div class="val" id="accounts-hashmap-telemetry">0 accounts / 32 buckets</div>
-                            </div>
-                            <div class="detail-row-item">
-                                <div class="label">Lookup Architecture</div>
-                                <div class="val">O(1) Separate-Chaining Hash Map</div>
-                            </div>
+                        </div>
+                        <span id="audit-table-summary" style="font-size: 0.82rem; color: var(--secondary-text);">Showing 0 audit nodes</span>
+                    </div>
+
+                    <div class="transactions-table-card">
+                        <div class="table-responsive">
+                            <table class="data-table" id="audit-trail-table">
+                                <thead>
+                                    <tr>
+                                        <th>Seq #</th>
+                                        <th>Record ID</th>
+                                        <th>Transaction ID</th>
+                                        <th>Event Type</th>
+                                        <th>Amount (₹)</th>
+                                        <th>Status</th>
+                                        <th>Timestamp</th>
+                                        <th>Next Pointer</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="audit-trail-tbody"></tbody>
+                            </table>
                         </div>
                     </div>
                 </section>
 
                 <!-- =========================================================
-                     SECTION 6: SETTINGS
+                     SECTION 7: INTERACTIVE DATA STRUCTURES LAB
+                     ========================================================= -->
+                <section class="page-section" id="section-data-structures">
+                    <div class="section-banner">
+                        <div class="section-banner-title">
+                            <h2>Interactive Data Structures &amp; Algorithms Lab</h2>
+                            <p>Inspect and test the live Array, Stack, Queue, Hash Map, Linked List, Set, Sorting, and Linear Search powering OBSIDIAN</p>
+                        </div>
+                        <div class="stage-badge">
+                            <span>Live Application State</span>
+                        </div>
+                    </div>
+
+                    <div class="ds-lab-grid">
+                        <!-- 1. Array Inspector -->
+                        <div class="ds-lab-card">
+                            <div class="ds-lab-header">
+                                <h3>1. Dynamic Array — Master Ledger</h3>
+                                <span class="ds-badge" id="matrix-badge-array">ARRAY (0)</span>
+                            </div>
+                            <p class="ds-lab-explain">
+                                Stores all transaction objects chronologically in <code>transactionsCache</code>. New records append to the tail via <code>push()</code> in O(1) amortized time; indexed lookup <code>arr[i]</code> is O(1).
+                            </p>
+                            <div class="ds-lab-kv-row" id="ds-array-kv"></div>
+                            <div class="ds-sample-list" id="ds-array-samples"></div>
+                        </div>
+
+                        <!-- 2. Stack Inspector -->
+                        <div class="ds-lab-card">
+                            <div class="ds-lab-header">
+                                <h3>2. Stack (LIFO) — Undo History</h3>
+                                <span class="ds-badge" id="matrix-badge-stack">STACK (0 / LIFO)</span>
+                            </div>
+                            <p class="ds-lab-explain">
+                                Custom <code>TransactionStack</code> storing eligible completed session transactions. <code>push()</code>, <code>pop()</code>, and <code>peek()</code> operate strictly on the top element in O(1).
+                            </p>
+                            <div class="ds-lab-kv-row" id="ds-stack-kv"></div>
+                            <div class="ds-sample-list" id="ds-stack-samples"></div>
+                        </div>
+
+                        <!-- 3. Queue Inspector -->
+                        <div class="ds-lab-card">
+                            <div class="ds-lab-header">
+                                <h3>3. Queue (FIFO) — Processing Pipeline</h3>
+                                <span class="ds-badge" id="matrix-badge-queue">QUEUE (0 PENDING)</span>
+                            </div>
+                            <p class="ds-lab-explain">
+                                Head-indexed <code>TransactionQueue</code> with lazy compaction (O(1) amortized <code>enqueue</code> &amp; <code>dequeue</code>). Because browser transactions process synchronously, the queue empties immediately upon completion or rejection — no queued items are fabricated.
+                            </p>
+                            <div class="ds-lab-kv-row" id="ds-queue-kv"></div>
+                            <div class="ds-lab-output" id="ds-queue-detail"></div>
+                        </div>
+
+                        <!-- 4. Hash Map Inspector + Interactive Lookup -->
+                        <div class="ds-lab-card">
+                            <div class="ds-lab-header">
+                                <h3>4. Custom Hash Map — Account Registry</h3>
+                                <span class="ds-badge" id="matrix-badge-hashmap">HASH MAP (0 / 32)</span>
+                            </div>
+                            <p class="ds-lab-explain">
+                                Custom <code>AccountHashMap</code> uses a polynomial rolling hash (<code>base 31 mod 32</code>) with separate-chaining buckets to resolve collisions. Lookup is O(1) average and O(n) worst-case if all keys collide in one bucket.
+                            </p>
+                            <div class="ds-lab-kv-row" id="ds-hashmap-kv"></div>
+                            <div class="ds-lab-controls">
+                                <input type="text" id="ds-hashmap-input" class="form-control" placeholder="Enter Account ID (e.g. ACC101)" value="ACC101" style="max-width: 220px;" aria-label="Account ID for Hash Map lookup">
+                                <button class="btn btn-primary" id="btn-ds-hashmap-lookup" type="button" style="padding: 8px 14px; font-size: 0.82rem;">Inspect Hash Lookup</button>
+                            </div>
+                            <div class="ds-lab-output" id="ds-hashmap-output">Enter an Account ID and click Inspect Hash Lookup to view its computed bucket index and chain.</div>
+                        </div>
+
+                        <!-- 5. Linked List Inspector -->
+                        <div class="ds-lab-card">
+                            <div class="ds-lab-header">
+                                <h3>5. Singly Linked List — Audit Trail</h3>
+                                <span class="ds-badge" id="matrix-badge-linkedlist">LINKED LIST (0)</span>
+                            </div>
+                            <p class="ds-lab-explain">
+                                Custom <code>TransactionLinkedList</code> linking <code>TransactionNode</code> objects via <code>.next</code> pointers with <code>head</code> and <code>tail</code> tracking. Tail append is O(1); searching or traversing all nodes is O(n).
+                            </p>
+                            <div class="ds-lab-kv-row" id="ds-ll-kv"></div>
+                            <div class="linked-list-chain-strip" id="ds-ll-chain" style="margin-bottom: 0;"></div>
+                        </div>
+
+                        <!-- 6. Set ADT Inspector + Interactive Membership Test -->
+                        <div class="ds-lab-card">
+                            <div class="ds-lab-header">
+                                <h3>6. Set ADT — AML Blacklist</h3>
+                                <span class="ds-badge" id="matrix-badge-set">SET ADT (0)</span>
+                            </div>
+                            <p class="ds-lab-explain">
+                                Backed by JavaScript's native <code>Set</code>. Enforces strict uniqueness (rejecting duplicates) and supports O(1) average-time membership verification via <code>has()</code>.
+                            </p>
+                            <div class="ds-lab-kv-row" id="ds-set-kv"></div>
+                            <div class="ds-lab-controls">
+                                <input type="text" id="ds-set-input" class="form-control" placeholder="Test ID (e.g. ACC9921 or ACC101)" value="ACC9921" style="max-width: 230px;" aria-label="Identifier for Set membership check">
+                                <button class="btn btn-primary" id="btn-ds-set-test" type="button" style="padding: 8px 14px; font-size: 0.82rem;">Run Set.has()</button>
+                            </div>
+                            <div class="ds-lab-output" id="ds-set-output">Enter an identifier to test O(1) membership against the live Blacklist Set.</div>
+                        </div>
+
+                        <!-- 7. Manual Sorting Algorithms Lab -->
+                        <div class="ds-lab-card full-span">
+                            <div class="ds-lab-header">
+                                <h3>7. Manual Sorting Algorithms Lab (Non-Mutating)</h3>
+                                <span class="ds-badge">Bubble Sort &bull; Selection Sort</span>
+                            </div>
+                            <p class="ds-lab-explain">
+                                Runs OBSIDIAN's actual manual sorting implementations (no <code>Array.prototype.sort()</code>) on a shallow copy (<code>arr.slice()</code>) of live ledger records so the chronological master Array is never mutated.
+                            </p>
+                            <div class="ds-lab-controls">
+                                <button class="btn btn-primary" id="btn-ds-run-bubble" type="button" style="padding: 8px 14px; font-size: 0.82rem;">Run Bubble Sort (Amount Low &rarr; High)</button>
+                                <button class="btn btn-black" id="btn-ds-run-selection" type="button" style="padding: 8px 14px; font-size: 0.82rem;">Run Selection Sort (Amount High &rarr; Low)</button>
+                            </div>
+                            <div class="ds-lab-output" id="ds-sort-output">Click either algorithm above to execute on live ledger records and inspect input order, sorted result, comparisons, and swaps.</div>
+                        </div>
+
+                        <!-- 8. Linear Search Lab -->
+                        <div class="ds-lab-card full-span">
+                            <div class="ds-lab-header">
+                                <h3>8. Manual Linear Search Lab — O(n) Sequential Scan</h3>
+                                <span class="ds-badge">Linear Search</span>
+                            </div>
+                            <p class="ds-lab-explain">
+                                Scans every transaction object sequentially from index <code>0</code> to <code>n - 1</code> across ID, description, source account, destination account, and amount, reporting the exact count of records examined.
+                            </p>
+                            <div class="ds-lab-controls">
+                                <input type="text" id="ds-search-input" class="form-control" placeholder="Search query (e.g. TXN128, Salary, ACC103, 15000)" value="ACC103" style="max-width: 340px;" aria-label="Query for Linear Search Lab">
+                                <button class="btn btn-primary" id="btn-ds-search-run" type="button" style="padding: 8px 14px; font-size: 0.82rem;">Execute Linear Search</button>
+                            </div>
+                            <div class="ds-lab-output" id="ds-search-output">Enter a query and run Linear Search to inspect matched transactions and total records examined.</div>
+                        </div>
+                    </div>
+
+                    <!-- 9. Accurate Big-O Complexity Reference Table -->
+                    <div class="transactions-table-card">
+                        <div class="card-title-bar">
+                            <h3>Implementation Complexity Reference</h3>
+                            <span class="badge badge-neutral">Actual Code Behavior</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Structure / Algorithm</th>
+                                        <th>Module</th>
+                                        <th>Core Operation</th>
+                                        <th>Average / Best</th>
+                                        <th>Worst Case</th>
+                                        <th>Implementation Notes</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>Array</strong></td>
+                                        <td><code>js/transactions.js</code></td>
+                                        <td>Index Access / Append (<code>push</code>)</td>
+                                        <td>O(1) / O(1) amortized</td>
+                                        <td>O(1) / O(n) resize</td>
+                                        <td>Chronological master ledger; copied before sorting.</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Stack (LIFO)</strong></td>
+                                        <td><code>js/stack.js</code></td>
+                                        <td><code>push</code> / <code>pop</code> / <code>peek</code></td>
+                                        <td>O(1)</td>
+                                        <td>O(1) (duplicate check O(n))</td>
+                                        <td>Stores reversible completed session actions only.</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Queue (FIFO)</strong></td>
+                                        <td><code>js/queue.js</code></td>
+                                        <td><code>enqueue</code> / <code>dequeue</code> / <code>front</code></td>
+                                        <td>O(1) amortized</td>
+                                        <td>O(n) during compaction</td>
+                                        <td>Head-index pointer avoids O(n) <code>Array.shift()</code> per dequeue.</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Hash Map</strong></td>
+                                        <td><code>js/accounts.js</code></td>
+                                        <td><code>put</code> / <code>get</code> / <code>remove</code></td>
+                                        <td>O(1) average</td>
+                                        <td>O(n) under heavy collisions</td>
+                                        <td>32 buckets, polynomial rolling hash, separate chaining.</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Singly Linked List</strong></td>
+                                        <td><code>js/linkedList.js</code></td>
+                                        <td><code>append</code> / <code>search</code> / <code>remove</code></td>
+                                        <td>O(1) append • O(n) search</td>
+                                        <td>O(1) append • O(n) search</td>
+                                        <td>Maintains <code>head</code> and <code>tail</code> references across mutations.</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Set ADT</strong></td>
+                                        <td><code>js/blacklist.js</code></td>
+                                        <td><code>add</code> / <code>has</code> / <code>delete</code></td>
+                                        <td>O(1) average</td>
+                                        <td>O(n) theoretical hash collision</td>
+                                        <td>Native JavaScript <code>Set</code> with trimmed uppercase normalization.</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Bubble Sort</strong></td>
+                                        <td><code>js/transactions.js</code></td>
+                                        <td>Amount Ascending &amp; Date Sort</td>
+                                        <td>O(n) best (already sorted)</td>
+                                        <td>O(n&sup2;)</td>
+                                        <td>Manual adjacent-swap loops with early-exit <code>swapped</code> flag.</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Selection Sort</strong></td>
+                                        <td><code>js/transactions.js</code></td>
+                                        <td>Amount Descending</td>
+                                        <td>O(n&sup2;)</td>
+                                        <td>O(n&sup2;)</td>
+                                        <td>Manual maximum-index selection over unsorted suffix.</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Linear Search</strong></td>
+                                        <td><code>js/transactions.js</code></td>
+                                        <td>Multi-field ledger scan</td>
+                                        <td>O(n)</td>
+                                        <td>O(n)</td>
+                                        <td>Inspects every record so all matching transactions are returned.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =========================================================
+                     SECTION 8: SETTINGS
                      ========================================================= -->
                 <section class="page-section" id="section-settings">
                     <div class="section-banner">
                         <div class="section-banner-title">
                             <h2>System &amp; Security Settings</h2>
-                            <p>Configure live fraud rules, persistence controls, and inspect system architecture</p>
+                            <p>Configure active fraud rules, display density, CSV export, localStorage persistence, and application info</p>
                         </div>
                         <div class="stage-badge">
-                            <span>Live Security Configuration</span>
+                            <span>Persisted Configuration</span>
                         </div>
                     </div>
 
                     <div class="settings-grid">
                         <div class="settings-nav-card" role="tablist" aria-label="Settings Categories">
-                            <button class="settings-tab-btn active" type="button" role="tab" aria-selected="true" data-settings-tab="security">Security &amp; Controls</button>
-                            <button class="settings-tab-btn" type="button" role="tab" aria-selected="false" data-settings-tab="rules">Fraud Rule Specs</button>
-                            <button class="settings-tab-btn" type="button" role="tab" aria-selected="false" data-settings-tab="architecture">Data Structures Architecture</button>
+                            <button class="settings-tab-btn active" type="button" role="tab" aria-selected="true" data-settings-tab="security">Preferences &amp; Security</button>
+                            <button class="settings-tab-btn" type="button" role="tab" aria-selected="false" data-settings-tab="data">Data &amp; Export</button>
+                            <button class="settings-tab-btn" type="button" role="tab" aria-selected="false" data-settings-tab="about">Application Info</button>
                         </div>
 
                         <div class="settings-content-card">
-                            <!-- Panel 1: Security Controls & Persistence -->
+                            <!-- Panel 1: Preferences & Security -->
                             <div class="settings-panel active" id="settings-panel-security">
                                 <div class="settings-section-block">
-                                    <h3>Security Engine Preferences</h3>
-                                    <p>Changes persist automatically in localStorage and apply immediately to all incoming transactions.</p>
+                                    <h3>Security Engine &amp; Display Preferences</h3>
+                                    <p>All toggles below are connected to live runtime behavior and saved in <code>obsidian_settings_v1</code>.</p>
 
                                     <div class="setting-toggle-row">
                                         <div class="setting-info">
                                             <h4>Real-Time Fraud Heuristic Scanning</h4>
-                                            <p>Evaluate outbound transactions for high-value (&gt; ₹1,00,000) and rapid velocity burst anomalies.</p>
+                                            <p>Evaluate outbound transactions against high-value (&gt; ₹1,00,000) and 60-second velocity burst rules.</p>
                                         </div>
                                         <label class="switch">
                                             <input type="checkbox" id="setting-fraud-scanning" checked aria-label="Toggle Real-Time Fraud Heuristic Scanning">
@@ -859,7 +1265,7 @@
                                     <div class="setting-toggle-row">
                                         <div class="setting-info">
                                             <h4>Enforce Set-Based AML Blacklist Checking</h4>
-                                            <p>Block transactions involving identifiers stored in the AML Blacklist Set in O(1) time.</p>
+                                            <p>Intercept transactions involving identifiers present in the AML Blacklist Set in O(1) average time.</p>
                                         </div>
                                         <label class="switch">
                                             <input type="checkbox" id="setting-blacklist-check" checked aria-label="Toggle Set-Based AML Blacklist Checking">
@@ -869,82 +1275,63 @@
 
                                     <div class="setting-toggle-row">
                                         <div class="setting-info">
-                                            <h4>In-App Security Alert Notifications</h4>
-                                            <p>Display toast alerts whenever a transaction is flagged, blocked, or reversed.</p>
+                                            <h4>In-App Toast Notifications</h4>
+                                            <p>Show toast feedback banners when transactions complete, fail, trigger alerts, or are undone.</p>
                                         </div>
                                         <label class="switch">
-                                            <input type="checkbox" id="setting-push-alerts" checked aria-label="Toggle In-App Security Alert Notifications">
+                                            <input type="checkbox" id="setting-push-alerts" checked aria-label="Toggle In-App Toast Notifications">
+                                            <span class="slider"></span>
+                                        </label>
+                                    </div>
+
+                                    <div class="setting-toggle-row">
+                                        <div class="setting-info">
+                                            <h4>Compact Table Density</h4>
+                                            <p>Tighten table row and card padding to view more ledger and audit records on screen at once.</p>
+                                        </div>
+                                        <label class="switch">
+                                            <input type="checkbox" id="setting-compact-density" aria-label="Toggle Compact Table Density">
                                             <span class="slider"></span>
                                         </label>
                                     </div>
                                 </div>
+                            </div>
+
+                            <!-- Panel 2: Data Management & Export -->
+                            <div class="settings-panel" id="settings-panel-data">
+                                <div class="settings-section-block">
+                                    <h3>Export &amp; Storage Telemetry</h3>
+                                    <p>Inspect current browser <code>localStorage</code> usage and export the full transaction ledger.</p>
+                                    <div class="ds-lab-output" id="settings-storage-summary" style="margin-bottom: 16px;">Calculating localStorage footprint...</div>
+                                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                        <button class="btn btn-black" id="btn-settings-export-csv" type="button">Export Full Ledger (CSV)</button>
+                                    </div>
+                                </div>
 
                                 <div class="settings-section-block">
-                                    <h3>Data Persistence &amp; Reset</h3>
-                                    <p>Manage browser localStorage state across accounts, transactions, undo stack, alerts, and blacklist.</p>
+                                    <h3>Reset Demo Data</h3>
+                                    <p>Restores initial accounts, 128 historical sample transactions, empty session undo stack, default blacklist, default alerts, and default settings.</p>
                                     <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; flex-wrap: wrap; gap: 12px;">
                                         <div class="setting-info">
-                                            <h4>Reset Application to Default Demo State</h4>
-                                            <p>Restores seed accounts (₹2,45,800 for ACC101), 128 historical ledger entries, empty session undo stack, and default AML blacklist.</p>
+                                            <h4>Restore Default Demo State</h4>
+                                            <p>Requires explicit confirmation before clearing saved browser data.</p>
                                         </div>
                                         <button class="btn btn-danger" id="btn-reset-demo-data" type="button">Reset Demo Data</button>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Panel 2: Fraud Rule Specs -->
-                            <div class="settings-panel" id="settings-panel-rules">
+                            <!-- Panel 3: Application Info -->
+                            <div class="settings-panel" id="settings-panel-about">
                                 <div class="settings-section-block">
-                                    <h3>Active Fraud Detection Rules</h3>
-                                    <p>Every transaction staged through the FIFO Queue is inspected against these deterministic rules before any balance change.</p>
-                                    <div class="account-limits-box" style="display: flex; flex-direction: column; gap: 12px;">
-                                        <div>
-                                            <strong style="color: var(--danger);">RULE-AML-SET (CRITICAL — Intercepted &amp; FAILED):</strong>
-                                            <p style="font-size: 0.85rem; color: #444; margin-top: 2px;">Checks sender and receiver IDs (plus masked account numbers) against <code>BlacklistManager</code> using JavaScript <code>Set.has()</code> in O(1) time. Blocked with zero balance mutation.</p>
-                                        </div>
-                                        <div>
-                                            <strong style="color: #EA580C;">RULE-HV-01 (HIGH / CRITICAL — FLAGGED or FAILED):</strong>
-                                            <p style="font-size: 0.85rem; color: #444; margin-top: 2px;">Outbound withdrawals and transfers exceeding ₹1,00,000 are flagged for security review (HIGH); amounts exceeding ₹2,00,000 escalate to CRITICAL and are rejected before debit.</p>
-                                        </div>
-                                        <div>
-                                            <strong style="color: var(--warning);">RULE-VEL-04 (HIGH — FLAGGED):</strong>
-                                            <p style="font-size: 0.85rem; color: #444; margin-top: 2px;">Tracks a 60-second sliding execution window. Attempting a 4th transaction within 60 seconds flags the burst and dispatches an alert.</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Panel 3: System Architecture -->
-                            <div class="settings-panel" id="settings-panel-architecture">
-                                <div class="settings-section-block">
-                                    <h3>OBSIDIAN Data Structures &amp; Module Architecture</h3>
-                                    <p>Single-source-of-truth modular vanilla JavaScript architecture with six core academic data structures:</p>
-
-                                    <div class="account-limits-box" style="display: flex; flex-direction: column; gap: 10px;">
-                                        <div>
-                                            <strong style="color: var(--primary-orange);">Array Ledger &amp; Manual Algorithms (<code>js/transactions.js</code>):</strong>
-                                            <span style="font-size: 0.85rem; color: #444;"> O(1) amortized append ledger, manual Bubble Sort (amount ascending &amp; date), manual Selection Sort (amount descending), and O(n) Linear Search.</span>
-                                        </div>
-                                        <div>
-                                            <strong style="color: var(--primary-black);">LIFO Stack (<code>js/stack.js</code>):</strong>
-                                            <span style="font-size: 0.85rem; color: #444;"> Pure O(1) push/pop/peek Stack reversing completed session transactions atomically.</span>
-                                        </div>
-                                        <div>
-                                            <strong style="color: var(--primary-black);">FIFO Queue (<code>js/queue.js</code>) &amp; Pipeline (<code>js/processing.js</code>):</strong>
-                                            <span style="font-size: 0.85rem; color: #444;"> Head-indexed O(1) amortized Queue scheduling incoming requests with business-logic validation and guaranteed cleanup.</span>
-                                        </div>
-                                        <div>
-                                            <strong style="color: var(--primary-black);">Custom Hash Map (<code>js/accounts.js</code>):</strong>
-                                            <span style="font-size: 0.85rem; color: #444;"> Polynomial rolling hash with 32 separate-chaining buckets providing O(1) average account lookups and atomic balance transfers.</span>
-                                        </div>
-                                        <div>
-                                            <strong style="color: var(--primary-black);">Singly Linked List (<code>js/linkedList.js</code>):</strong>
-                                            <span style="font-size: 0.85rem; color: #444;"> Chronological head-to-tail audit trail chaining all processed and reversed events.</span>
-                                        </div>
-                                        <div>
-                                            <strong style="color: var(--danger);">Set ADT Blacklist &amp; Alerts (<code>js/blacklist.js</code>, <code>js/fraudDetection.js</code>, <code>js/alerts.js</code>):</strong>
-                                            <span style="font-size: 0.85rem; color: #444;"> Duplicate-free Set AML registry, heuristic rule engine, and dynamic severity alert lifecycle.</span>
-                                        </div>
+                                    <h3>About OBSIDIAN</h3>
+                                    <p><strong>OBSIDIAN — Intelligent Banking Transaction Management &amp; Fraud Alert System</strong> (<em>Bank Smart. Stay Secure.</em>)</p>
+                                    <div class="account-limits-box" style="display: flex; flex-direction: column; gap: 8px; font-size: 0.85rem; color: #333;">
+                                        <div><strong>Technology Stack:</strong> HTML5, CSS3, Vanilla JavaScript (ES6+), Native SVG, Browser <code>localStorage</code>.</div>
+                                        <div><strong>Zero External Dependencies:</strong> No frontend frameworks, CSS libraries, chart libraries, or backend databases.</div>
+                                        <div><strong>Core Data Structures:</strong> Array, LIFO Stack, FIFO Queue, Custom Separate-Chaining Hash Map, Singly Linked List, and Set ADT.</div>
+                                        <div><strong>Manual Algorithms:</strong> Bubble Sort (Ascending &amp; Timestamp), Selection Sort (Descending), and O(n) Linear Search.</div>
+                                        <div><strong>Scope Disclaimer:</strong> Client-side academic banking simulation for Data Structures &amp; Algorithms study. Does not connect to real banks or payment networks.</div>
                                     </div>
                                 </div>
                             </div>
@@ -956,7 +1343,7 @@
     </div>
 
     <!-- =================================================================
-         TRANSACTION DETAILS MODAL
+         MODAL 1: TRANSACTION DETAILS
          ================================================================= -->
     <div class="modal-overlay" id="transaction-detail-modal" role="dialog" aria-modal="true" aria-labelledby="modal-detail-title">
         <div class="modal-container">
@@ -975,7 +1362,7 @@
     </div>
 
     <!-- =================================================================
-         REGISTER NEW ACCOUNT MODAL
+         MODAL 2: REGISTER NEW ACCOUNT
          ================================================================= -->
     <div class="modal-overlay" id="link-account-modal" role="dialog" aria-modal="true" aria-labelledby="link-account-modal-title">
         <div class="modal-container">
@@ -1021,7 +1408,7 @@
 
                     <div class="form-group">
                         <label class="form-label" for="new-acc-branch">Branch Name</label>
-                        <input type="text" id="new-acc-branch" class="form-control" maxlength="60" placeholder="OBSIDIAN Digital Branch" value="Bengaluru Tech Park">
+                        <input type="text" id="new-acc-branch" class="form-control" maxlength="60" placeholder="Bengaluru Tech Park" value="Bengaluru Tech Park">
                     </div>
 
                     <div style="display: flex; align-items: center; gap: 8px; margin-top: 6px;">
@@ -1036,6 +1423,44 @@
                     <button class="btn btn-primary" type="submit">Register Account</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- =================================================================
+         MODAL 3: ACCOUNT DETAILS
+         ================================================================= -->
+    <div class="modal-overlay" id="account-detail-modal" role="dialog" aria-modal="true" aria-labelledby="account-detail-modal-title">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 id="account-detail-modal-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary-orange)" stroke-width="2.5" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M2 10h20"></path></svg>
+                    <span>Account Details</span>
+                </h3>
+                <button class="modal-close-btn" id="account-detail-close-btn" type="button" aria-label="Close account details modal">&times;</button>
+            </div>
+            <div class="modal-body" id="account-detail-body"></div>
+            <div class="modal-footer">
+                <button class="btn btn-black" id="account-detail-close-action-btn" type="button">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================
+         MODAL 4: ALERT DETAILS
+         ================================================================= -->
+    <div class="modal-overlay" id="alert-detail-modal" role="dialog" aria-modal="true" aria-labelledby="alert-detail-modal-title">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 id="alert-detail-modal-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2.5" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                    <span>Security Alert Details</span>
+                </h3>
+                <button class="modal-close-btn" id="alert-detail-close-btn" type="button" aria-label="Close alert details modal">&times;</button>
+            </div>
+            <div class="modal-body" id="alert-detail-body"></div>
+            <div class="modal-footer">
+                <button class="btn btn-black" id="alert-detail-close-action-btn" type="button">Close</button>
+            </div>
         </div>
     </div>
 

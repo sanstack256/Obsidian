@@ -190,6 +190,39 @@ class AccountHashMap {
     }
 
     /**
+     * Inspect hash calculation and bucket chain for a given key (for Data Structures Lab)
+     * @param {string} key
+     * @returns {Object}
+     */
+    inspectKey(key) {
+        const normalizedKey = this._normalizeKey(key);
+        if (!normalizedKey) {
+            return { key: '', bucketIndex: -1, found: false, value: null, bucketChainKeys: [], steps: 0 };
+        }
+        const index = this._hash(normalizedKey);
+        const bucket = this.buckets[index];
+        let steps = 0;
+        let foundValue = null;
+
+        for (let i = 0; i < bucket.length; i++) {
+            steps++;
+            if (bucket[i][0] === normalizedKey) {
+                foundValue = bucket[i][1];
+                break;
+            }
+        }
+
+        return {
+            key: normalizedKey,
+            bucketIndex: index,
+            found: foundValue !== null,
+            value: foundValue,
+            bucketChainKeys: bucket.map(pair => pair[0]),
+            steps
+        };
+    }
+
+    /**
      * Return total stored accounts
      * @returns {number}
      */
@@ -364,6 +397,30 @@ const AccountsModule = (function () {
             return accountsMap.getStats();
         },
 
+        inspectAccountLookup(id) {
+            ensureLoaded();
+            return accountsMap.inspectKey(id);
+        },
+
+        setAccountStatus(id, status) {
+            ensureLoaded();
+            const normalizedStatus = String(status || '').trim();
+            if (!['Active', 'Frozen'].includes(normalizedStatus)) {
+                return { success: false, message: 'Status must be Active or Frozen.' };
+            }
+            const acc = accountsMap.get(id);
+            if (!acc) {
+                return { success: false, message: `Account "${id}" not found.` };
+            }
+            acc.status = normalizedStatus;
+            saveState();
+            return {
+                success: true,
+                account: acc,
+                message: `Account ${acc.id} (${acc.name}) status updated to ${normalizedStatus}.`
+            };
+        },
+
         getAccount(id) {
             ensureLoaded();
             if (!id) return null;
@@ -420,13 +477,16 @@ const AccountsModule = (function () {
             if (!acc) {
                 return { success: false, balance: 0, message: `Account "${id}" not found.` };
             }
+            if (String(acc.status || 'Active').toLowerCase() !== 'active') {
+                return { success: false, balance: acc.balance, message: `Account ${acc.id} is ${acc.status} and cannot receive funds.` };
+            }
             acc.balance = Math.round((acc.balance + num) * 100) / 100;
             saveState();
             return { success: true, balance: acc.balance, message: 'Credit successful.' };
         },
 
         /**
-         * Safely debit an account (never permits negative balance)
+         * Safely debit an account (never permits negative balance or inactive account debits)
          * @param {string} id
          * @param {number} amount
          * @returns {Object}
@@ -441,6 +501,9 @@ const AccountsModule = (function () {
             if (!acc) {
                 return { success: false, balance: 0, message: `Account "${id}" not found.` };
             }
+            if (String(acc.status || 'Active').toLowerCase() !== 'active') {
+                return { success: false, balance: acc.balance, message: `Account ${acc.id} is ${acc.status} and cannot be debited.` };
+            }
             if (acc.balance < num) {
                 return { success: false, balance: acc.balance, message: 'Insufficient funds.' };
             }
@@ -450,7 +513,7 @@ const AccountsModule = (function () {
         },
 
         /**
-         * Atomic transfer between two registered accounts
+         * Atomic transfer between two active registered accounts
          * Both debit and credit succeed together, or neither occurs
          * @param {string} fromId
          * @param {string} toId
@@ -475,6 +538,12 @@ const AccountsModule = (function () {
             }
             if (sender.id === receiver.id) {
                 return { success: false, message: 'Source and destination accounts must be different.' };
+            }
+            if (String(sender.status || 'Active').toLowerCase() !== 'active') {
+                return { success: false, message: `Sender account ${sender.id} is ${sender.status} and cannot initiate transfers.` };
+            }
+            if (String(receiver.status || 'Active').toLowerCase() !== 'active') {
+                return { success: false, message: `Destination account ${receiver.id} is ${receiver.status} and cannot receive transfers.` };
             }
             if (sender.balance < num) {
                 return { success: false, message: 'Insufficient balance in sender account.' };

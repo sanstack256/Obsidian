@@ -229,6 +229,33 @@ const AlertManager = (function () {
             return alertsList.slice();
         },
 
+        getAlertById(alertId) {
+            ensureLoaded();
+            return alertsList.find(a => a.id === alertId) || null;
+        },
+
+        filterAlerts(query = '', severityFilter = 'all', statusFilter = 'all') {
+            ensureLoaded();
+            const q = String(query || '').trim().toLowerCase();
+            const sev = String(severityFilter || 'all').toUpperCase();
+            const stat = String(statusFilter || 'all').toUpperCase();
+
+            return alertsList.filter(a => {
+                const matchSev = sev === 'ALL' || String(a.severity || '').toUpperCase() === sev;
+                const matchStat = stat === 'ALL' || String(a.status || '').toUpperCase() === stat;
+                if (!matchSev || !matchStat) return false;
+                if (!q) return true;
+                return (
+                    String(a.id || '').toLowerCase().includes(q) ||
+                    String(a.title || '').toLowerCase().includes(q) ||
+                    String(a.description || '').toLowerCase().includes(q) ||
+                    String(a.ruleId || '').toLowerCase().includes(q) ||
+                    String(a.triggerTxnId || '').toLowerCase().includes(q) ||
+                    String(a.flaggedEntity || '').toLowerCase().includes(q)
+                );
+            });
+        },
+
         getUnresolvedAlerts() {
             ensureLoaded();
             return alertsList.filter(a => a.status === 'UNRESOLVED');
@@ -276,6 +303,21 @@ const AlertManager = (function () {
             if (!alert || alert.status === 'RESOLVED') return false;
             alert.status = 'RESOLVED';
             alert.resolvedAt = new Date().toISOString();
+            saveState();
+            return true;
+        },
+
+        /**
+         * Reopen a previously resolved alert
+         * @param {string} alertId
+         * @returns {boolean}
+         */
+        reopenAlert(alertId) {
+            ensureLoaded();
+            const alert = alertsList.find(a => a.id === alertId);
+            if (!alert || alert.status === 'UNRESOLVED') return false;
+            alert.status = 'UNRESOLVED';
+            alert.resolvedAt = null;
             saveState();
             return true;
         },

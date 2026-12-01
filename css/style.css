@@ -2519,3 +2519,550 @@ textarea:focus-visible {
 .hidden {
     display: none !important;
 }
+
+
+/* ==========================================================================
+   18. PREMIUM PRODUCT ENHANCEMENTS: 6-STAT GRID, QUICK ACTIONS, ANALYTICS,
+       AUDIT TRAIL, INTERACTIVE DATA STRUCTURES LAB & REDUCED MOTION
+   ========================================================================== */
+
+/* 6-Card Dashboard Summary Grid */
+.stats-grid-six {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 24px;
+}
+
+/* Quick Actions Strip */
+.quick-actions-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--card-background);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 14px 20px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-sm);
+    flex-wrap: wrap;
+}
+
+.quick-actions-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--secondary-text);
+}
+
+.quick-actions-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.quick-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    background: #FAFAFA;
+    color: var(--primary-black);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.quick-action-btn:hover {
+    border-color: var(--primary-orange);
+    background: var(--orange-subtle);
+    color: var(--primary-black);
+    transform: translateY(-1px);
+}
+
+.quick-action-btn.primary-action {
+    background: var(--primary-black);
+    color: var(--white);
+    border-color: var(--primary-black);
+}
+
+.quick-action-btn.primary-action:hover {
+    background: var(--dark-surface);
+    border-color: var(--primary-orange);
+    color: var(--primary-orange);
+}
+
+/* Financial Analytics Grid (Native HTML/CSS/SVG) */
+.analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+.analytics-card {
+    background: var(--card-background);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+}
+
+.analytics-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.analytics-card-header h3 {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--primary-black);
+}
+
+.analytics-card-sub {
+    font-size: 0.75rem;
+    color: var(--secondary-text);
+}
+
+.analytics-svg-wrap {
+    width: 100%;
+    overflow: hidden;
+}
+
+.analytics-bars-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.analytics-bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.analytics-bar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--primary-text);
+}
+
+.analytics-bar-meta strong {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+}
+
+.analytics-bar-track {
+    width: 100%;
+    height: 10px;
+    background: #F1F1F1;
+    border-radius: var(--radius-full);
+    overflow: hidden;
+}
+
+.analytics-bar-fill {
+    height: 100%;
+    border-radius: var(--radius-full);
+    transition: width 0.35s ease;
+}
+
+.analytics-bar-fill.deposit { background: var(--success); }
+.analytics-bar-fill.withdrawal { background: var(--primary-black); }
+.analytics-bar-fill.transfer { background: var(--primary-orange); }
+
+.donut-layout {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.donut-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    flex: 1;
+    min-width: 0;
+}
+
+.donut-legend-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    gap: 8px;
+}
+
+.donut-legend-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--primary-text);
+}
+
+.legend-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+/* Security Snapshot Row inside Dashboard Fraud Preview */
+.security-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.security-mini-pill {
+    background: #F9FAFB;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 8px 10px;
+    text-align: center;
+}
+
+.security-mini-pill .val {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--primary-black);
+    line-height: 1.2;
+}
+
+.security-mini-pill .lbl {
+    font-size: 0.68rem;
+    color: var(--secondary-text);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+/* Extra Filter Controls (Amount & Date) */
+.filter-amount-input {
+    width: 115px;
+    padding: 8px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    font-size: 0.85rem;
+    background: var(--white);
+}
+
+.export-actions-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* Account Card Actions */
+.account-card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-color);
+}
+
+.account-card-actions .btn {
+    flex: 1;
+    padding: 7px 10px;
+    font-size: 0.8rem;
+    justify-content: center;
+}
+
+.badge-frozen {
+    background: #E5E7EB;
+    color: #374151;
+    border: 1px solid #D1D5DB;
+}
+
+/* Audit Trail Linked List Section */
+.audit-concept-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.audit-concept-card {
+    background: var(--card-background);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+}
+
+.audit-concept-card .lbl {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--secondary-text);
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.audit-concept-card .val {
+    font-family: var(--font-mono);
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--primary-black);
+}
+
+.audit-concept-card .desc {
+    font-size: 0.76rem;
+    color: var(--secondary-text);
+    margin-top: 4px;
+}
+
+.linked-list-chain-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 14px;
+    background: #111111;
+    border-radius: var(--radius-md);
+    margin-bottom: 20px;
+}
+
+.ll-node-box {
+    background: #1C1C1C;
+    border: 1px solid #333;
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    min-width: 138px;
+    color: var(--white);
+    flex-shrink: 0;
+}
+
+.ll-node-box.is-head { border-color: var(--primary-orange); }
+.ll-node-box.is-tail { border-color: var(--success); }
+
+.ll-node-tag {
+    font-size: 0.64rem;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--primary-orange);
+    text-transform: uppercase;
+}
+
+.ll-node-id {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 700;
+    margin-top: 2px;
+}
+
+.ll-node-sub {
+    font-size: 0.7rem;
+    color: #AAAAAA;
+    margin-top: 2px;
+}
+
+.ll-arrow {
+    color: var(--primary-orange);
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.ll-null-pill {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #999;
+    background: #242424;
+    border: 1px dashed #444;
+    border-radius: var(--radius-sm);
+    padding: 6px 10px;
+    flex-shrink: 0;
+}
+
+/* Interactive Data Structures Lab */
+.ds-lab-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+.ds-lab-card {
+    background: var(--card-background);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.ds-lab-card.full-span {
+    grid-column: span 2;
+}
+
+.ds-lab-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.ds-lab-header h3 {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--primary-black);
+}
+
+.ds-lab-explain {
+    font-size: 0.82rem;
+    color: var(--secondary-text);
+    line-height: 1.5;
+}
+
+.ds-lab-kv-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.ds-lab-kv {
+    background: #F9FAFB;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 6px 10px;
+    font-size: 0.78rem;
+}
+
+.ds-lab-kv strong {
+    font-family: var(--font-mono);
+    color: var(--primary-black);
+}
+
+.ds-lab-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.ds-lab-output {
+    background: #F9FAFB;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--primary-text);
+    line-height: 1.55;
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.ds-sample-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ds-sample-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    background: var(--white);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    font-size: 0.78rem;
+}
+
+/* Compact Table Density Mode (Settings Preference) */
+body.compact-mode .data-table th,
+body.compact-mode .data-table td {
+    padding: 8px 12px;
+    font-size: 0.82rem;
+}
+
+body.compact-mode .stat-card {
+    padding: 16px;
+}
+
+/* Form Validation Inline Error */
+.form-control.input-error {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1280px) {
+    .analytics-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .stats-grid-six {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 1024px) {
+    .stats-grid-six {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .analytics-grid {
+        grid-template-columns: 1fr;
+    }
+    .ds-lab-grid {
+        grid-template-columns: 1fr;
+    }
+    .ds-lab-card.full-span {
+        grid-column: span 1;
+    }
+    .audit-concept-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .stats-grid-six {
+        grid-template-columns: 1fr;
+    }
+    .audit-concept-grid {
+        grid-template-columns: 1fr;
+    }
+    .security-mini-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .donut-layout {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .filter-amount-input {
+        width: 100%;
+    }
+    .quick-actions-bar {
+        padding: 12px 14px;
+    }
+}
+
+/* Accessibility: Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

@@ -445,39 +445,50 @@ var TransactionModule = (function () {
        ========================================================================== */
 
     /**
-     * Bubble Sort — Amount Ascending (Low -> High)
+     * Bubble Sort — Amount Ascending (Low -> High) with optional instrumentation metrics
      * Time Complexity: O(n^2) worst/average, O(n) best (early-exit swapped flag)
      * Space Complexity: O(n) non-mutating copy
      */
-    function bubbleSortAmountAscending(arr) {
+    function bubbleSortAmountAscendingWithStats(arr) {
         const list = Array.isArray(arr) ? arr.slice() : [];
         const n = list.length;
+        let comparisons = 0;
+        let swaps = 0;
         for (let i = 0; i < n - 1; i++) {
             let swapped = false;
             for (let j = 0; j < n - i - 1; j++) {
+                comparisons++;
                 if (list[j].amount > list[j + 1].amount) {
                     const temp = list[j];
                     list[j] = list[j + 1];
                     list[j + 1] = temp;
+                    swaps++;
                     swapped = true;
                 }
             }
             if (!swapped) break;
         }
-        return list;
+        return { sorted: list, comparisons, swaps, count: n };
+    }
+
+    function bubbleSortAmountAscending(arr) {
+        return bubbleSortAmountAscendingWithStats(arr).sorted;
     }
 
     /**
-     * Selection Sort — Amount Descending (High -> Low)
+     * Selection Sort — Amount Descending (High -> Low) with optional instrumentation metrics
      * Time Complexity: O(n^2)
      * Space Complexity: O(n) non-mutating copy
      */
-    function selectionSortAmountDescending(arr) {
+    function selectionSortAmountDescendingWithStats(arr) {
         const list = Array.isArray(arr) ? arr.slice() : [];
         const n = list.length;
+        let comparisons = 0;
+        let swaps = 0;
         for (let i = 0; i < n - 1; i++) {
             let maxIndex = i;
             for (let j = i + 1; j < n; j++) {
+                comparisons++;
                 if (list[j].amount > list[maxIndex].amount) {
                     maxIndex = j;
                 }
@@ -486,9 +497,14 @@ var TransactionModule = (function () {
                 const temp = list[i];
                 list[i] = list[maxIndex];
                 list[maxIndex] = temp;
+                swaps++;
             }
         }
-        return list;
+        return { sorted: list, comparisons, swaps, count: n };
+    }
+
+    function selectionSortAmountDescending(arr) {
+        return selectionSortAmountDescendingWithStats(arr).sorted;
     }
 
     /**
@@ -538,10 +554,10 @@ var TransactionModule = (function () {
     }
 
     /**
-     * Manual Linear Search — Scans transaction ID, description, account IDs, and amount
+     * Manual Linear Search with exact record examination count
      * Time Complexity: O(n)
      */
-    function linearSearchTransactions(query, transactionList) {
+    function linearSearchTransactionsWithStats(query, transactionList) {
         let actualQuery = query;
         let list = transactionList;
 
@@ -556,14 +572,18 @@ var TransactionModule = (function () {
             list = transactionsCache;
         }
 
+        const totalRecords = list.length;
+
         if (!actualQuery || String(actualQuery).trim() === '') {
-            return list.slice();
+            return { results: list.slice(), examined: totalRecords, totalRecords, query: '' };
         }
 
         const q = String(actualQuery).trim().toLowerCase();
         const results = [];
+        let examined = 0;
 
         for (let i = 0; i < list.length; i++) {
+            examined++;
             const txn = list[i];
             const matchId = txn.id && String(txn.id).toLowerCase().includes(q);
             const matchDesc = txn.description && String(txn.description).toLowerCase().includes(q);
@@ -576,7 +596,11 @@ var TransactionModule = (function () {
             }
         }
 
-        return results;
+        return { results, examined, totalRecords, query: String(actualQuery).trim() };
+    }
+
+    function linearSearchTransactions(query, transactionList) {
+        return linearSearchTransactionsWithStats(query, transactionList).results;
     }
 
     return {
@@ -626,6 +650,100 @@ var TransactionModule = (function () {
                 }
             }
             return null;
+        },
+
+        getTransactionsByAccount(accountId, limit = 10) {
+            ensureLoaded();
+            const cleanId = String(accountId || '').trim().toUpperCase();
+            if (!cleanId) return [];
+            const matched = [];
+            for (let i = 0; i < transactionsCache.length; i++) {
+                const t = transactionsCache[i];
+                if (t.fromAccount === cleanId || t.toAccount === cleanId) {
+                    matched.push(t);
+                }
+            }
+            return sortDateNewestFirst(matched).slice(0, limit);
+        },
+
+        /**
+         * Compute live financial analytics from actual ledger transactions
+         * Powers native SVG visualizations on Dashboard
+         */
+        getAnalyticsSummary() {
+            ensureLoaded();
+            let depositVolume = 0;
+            let depositCount = 0;
+            let withdrawalVolume = 0;
+            let withdrawalCount = 0;
+            let transferVolume = 0;
+            let transferCount = 0;
+
+            const statusCounts = {
+                COMPLETED: 0,
+                PENDING: 0,
+                FLAGGED: 0,
+                FAILED: 0,
+                REVERSED: 0
+            };
+
+            // Group recent activity by last 7 distinct dates or 7 recent buckets
+            const volumeByDay = {};
+
+            for (let i = 0; i < transactionsCache.length; i++) {
+                const t = transactionsCache[i];
+                const st = String(t.status || 'COMPLETED').toUpperCase();
+                if (Object.prototype.hasOwnProperty.call(statusCounts, st)) {
+                    statusCounts[st]++;
+                }
+
+                if (st === 'COMPLETED') {
+                    if (t.type === 'DEPOSIT') {
+                        depositVolume += t.amount;
+                        depositCount++;
+                    } else if (t.type === 'WITHDRAWAL') {
+                        withdrawalVolume += t.amount;
+                        withdrawalCount++;
+                    } else if (t.type === 'TRANSFER') {
+                        transferVolume += t.amount;
+                        transferCount++;
+                    }
+                }
+
+                const dayKey = String(t.timestamp || '').slice(0, 10);
+                if (dayKey) {
+                    if (!volumeByDay[dayKey]) {
+                        volumeByDay[dayKey] = { date: dayKey, totalAmount: 0, count: 0 };
+                    }
+                    volumeByDay[dayKey].totalAmount += t.amount;
+                    volumeByDay[dayKey].count++;
+                }
+            }
+
+            // Get latest 7 active dates sorted chronologically ascending
+            const dayKeys = Object.keys(volumeByDay);
+            for (let i = 0; i < dayKeys.length - 1; i++) {
+                for (let j = 0; j < dayKeys.length - i - 1; j++) {
+                    if (dayKeys[j] > dayKeys[j + 1]) {
+                        const tmp = dayKeys[j];
+                        dayKeys[j] = dayKeys[j + 1];
+                        dayKeys[j + 1] = tmp;
+                    }
+                }
+            }
+            const recentDays = dayKeys.slice(-7).map(k => volumeByDay[k]);
+
+            return {
+                totalCount: transactionsCache.length,
+                depositVolume: Math.round(depositVolume * 100) / 100,
+                depositCount,
+                withdrawalVolume: Math.round(withdrawalVolume * 100) / 100,
+                withdrawalCount,
+                transferVolume: Math.round(transferVolume * 100) / 100,
+                transferCount,
+                statusCounts,
+                recentDays
+            };
         },
 
         getUndoStack() {
@@ -1030,25 +1148,56 @@ var TransactionModule = (function () {
         },
 
         /**
-         * Search, filter, and manually sort transactions without mutating master ledger
+         * Search, filter (type, status, date window, amount range), and manually sort transactions
+         * without mutating the master Array ledger
          */
-        filterTransactions(query, typeFilter, statusFilter, sortBy = 'date-desc') {
+        filterTransactions(query, typeFilter, statusFilter, sortBy = 'date-desc', extraFilters = {}) {
             ensureLoaded();
 
             let filtered = linearSearchTransactions(query, transactionsCache);
 
             const normalizedType = String(typeFilter || 'all').toUpperCase();
             const normalizedStatus = String(statusFilter || 'all').toUpperCase();
+            const dateRange = String((extraFilters && extraFilters.dateRange) || 'all').toLowerCase();
+            const minAmount = extraFilters && extraFilters.minAmount !== '' && extraFilters.minAmount !== undefined && extraFilters.minAmount !== null
+                ? Number(extraFilters.minAmount)
+                : null;
+            const maxAmount = extraFilters && extraFilters.maxAmount !== '' && extraFilters.maxAmount !== undefined && extraFilters.maxAmount !== null
+                ? Number(extraFilters.maxAmount)
+                : null;
 
-            if (normalizedType !== 'ALL' || normalizedStatus !== 'ALL') {
+            const nowMs = Date.now();
+            const todayStr = new Date(nowMs).toISOString().slice(0, 10);
+
+            if (
+                normalizedType !== 'ALL' ||
+                normalizedStatus !== 'ALL' ||
+                dateRange !== 'all' ||
+                (minAmount !== null && Number.isFinite(minAmount)) ||
+                (maxAmount !== null && Number.isFinite(maxAmount))
+            ) {
                 const intermediate = [];
                 for (let i = 0; i < filtered.length; i++) {
                     const txn = filtered[i];
                     const matchesType = normalizedType === 'ALL' || txn.type.toUpperCase() === normalizedType;
                     const matchesStatus = normalizedStatus === 'ALL' || txn.status.toUpperCase() === normalizedStatus;
-                    if (matchesType && matchesStatus) {
-                        intermediate.push(txn);
+                    if (!matchesType || !matchesStatus) continue;
+
+                    if (dateRange !== 'all') {
+                        const txnMs = new Date(txn.timestamp).getTime() || 0;
+                        if (dateRange === 'today') {
+                            if (String(txn.timestamp || '').slice(0, 10) !== todayStr) continue;
+                        } else if (dateRange === '7d') {
+                            if (nowMs - txnMs > 7 * 86400000) continue;
+                        } else if (dateRange === '30d') {
+                            if (nowMs - txnMs > 30 * 86400000) continue;
+                        }
                     }
+
+                    if (minAmount !== null && Number.isFinite(minAmount) && txn.amount < minAmount) continue;
+                    if (maxAmount !== null && Number.isFinite(maxAmount) && txn.amount > maxAmount) continue;
+
+                    intermediate.push(txn);
                 }
                 filtered = intermediate;
             }
@@ -1093,10 +1242,13 @@ var TransactionModule = (function () {
         },
 
         bubbleSortAmountAscending,
+        bubbleSortAmountAscendingWithStats,
         selectionSortAmountDescending,
+        selectionSortAmountDescendingWithStats,
         sortDateNewestFirst,
         sortDateOldestFirst,
         linearSearchTransactions,
+        linearSearchTransactionsWithStats,
         formatINR,
         formatDateTime
     };

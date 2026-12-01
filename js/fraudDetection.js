@@ -23,7 +23,8 @@ const FraudDetectionEngine = (function () {
     const DEFAULT_SETTINGS = {
         fraudScanningEnabled: true,
         blacklistCheckEnabled: true,
-        pushAlertsEnabled: true
+        pushAlertsEnabled: true,
+        compactDensity: false
     };
 
     const recentTxnTimestamps = [];
@@ -56,7 +57,10 @@ const FraudDetectionEngine = (function () {
                         : DEFAULT_SETTINGS.blacklistCheckEnabled,
                     pushAlertsEnabled: typeof parsed.pushAlertsEnabled === 'boolean'
                         ? parsed.pushAlertsEnabled
-                        : DEFAULT_SETTINGS.pushAlertsEnabled
+                        : DEFAULT_SETTINGS.pushAlertsEnabled,
+                    compactDensity: typeof parsed.compactDensity === 'boolean'
+                        ? parsed.compactDensity
+                        : DEFAULT_SETTINGS.compactDensity
                 };
             } else {
                 settings = { ...DEFAULT_SETTINGS };
@@ -123,6 +127,9 @@ const FraudDetectionEngine = (function () {
                 }
                 if (typeof partial.pushAlertsEnabled === 'boolean') {
                     settings.pushAlertsEnabled = partial.pushAlertsEnabled;
+                }
+                if (typeof partial.compactDensity === 'boolean') {
+                    settings.compactDensity = partial.compactDensity;
                 }
                 saveSettings();
             }
