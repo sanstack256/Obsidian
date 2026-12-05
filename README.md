@@ -46,10 +46,13 @@ OBSIDIAN is a solo-built, frontend-only educational banking simulation designed 
 
 ```text
 Intelligent-Banking-System/
-├── index.html             # Semantic 8-section HTML5 layout, modals, and ordered script tags
+├── index.html             # Dark-luxury OBSIDIAN landing page & Demo Login modal
+├── app.html               # Full 8-section banking dashboard application
 ├── css/
-│   └── style.css          # Black, charcoal, orange, and white fintech design system
+│   ├── landing.css        # Namespaced landing page styles, animations & responsive rules
+│   └── style.css          # Banking dashboard design system
 ├── js/
+│   ├── landing.js         # Isolated landing page scroll reveals, showcase tabs & demo login
 │   ├── stack.js           # TransactionStack (LIFO ADT)
 │   ├── queue.js           # TransactionQueue (head-indexed FIFO ADT)
 │   ├── linkedList.js      # TransactionNode & TransactionLinkedList
@@ -59,7 +62,7 @@ Intelligent-Banking-System/
 │   ├── fraudDetection.js  # FraudDetectionEngine & persisted security preferences
 │   ├── processing.js      # TransactionProcessor unified validation & execution pipeline
 │   ├── transactions.js    # TransactionModule (Array ledger, manual algorithms, LIFO undo)
-│   └── app.js             # UI controller, safe DOM/SVG rendering, modals & DS Lab
+│   └── app.js             # Dashboard UI controller, safe DOM/SVG rendering, modals & DS Lab
 ├── assets/
 │   └── logo.png           # OBSIDIAN brand emblem
 └── README.md              # Project documentation
@@ -131,7 +134,7 @@ On load, every key is parsed and schema-validated; malformed payloads fall back 
 
 ### Option 1: VS Code Live Server (Recommended)
 1. Open the `Intelligent-Banking-System` folder in VS Code.
-2. Right-click `index.html` and click **Open with Live Server**.
+2. Right-click `index.html` and click **Open with Live Server** (launches the landing page at the root URL).
 
 ### Option 2: Python Local HTTP Server
 ```bash
@@ -139,6 +142,15 @@ cd "Intelligent-Banking-System"
 python3 -m http.server 8000
 ```
 Open `http://localhost:8000` in any modern web browser.
+
+### Demo Login Credentials
+Click **Launch Demo** or **Launch Live Demo →** on `index.html` to open the Demo Login modal:
+- **Demo Email:** `demo@obsidian.bank` (pre-filled)
+- **Demo Password:** `OBSIDIAN2026` (pre-filled)
+- **One-Click Option:** Click **Continue as Guest**
+- **Direct Dashboard Access:** You can also open `app.html` directly at `http://localhost:8000/app.html`.
+
+*(Demo credentials are a frontend presentation gateway stored in `sessionStorage` — not a real banking authentication system.)*
 
 ---
 
