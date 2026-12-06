@@ -1,3 +1,17 @@
 .DS_Store
 .vscode/
 *.log
+
+# Dependencies
+node_modules/
+server/node_modules/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+!server/.env.example
+
+# Build & test artifacts
+dist/
+coverage/

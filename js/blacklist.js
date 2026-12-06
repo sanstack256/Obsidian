@@ -206,6 +206,84 @@ const BlacklistManager = (function () {
             isLoaded = false;
             seedDefaults();
             return true;
+        },
+
+        /**
+         * Hydrate native Set ADT from authoritative backend entries
+         * @param {Array<string>} entries
+         */
+        hydrate(entries) {
+            const cleaned = [];
+            if (Array.isArray(entries)) {
+                for (let i = 0; i < entries.length; i++) {
+                    const item = normalizeId(entries[i]);
+                    if (item) cleaned.push(item);
+                }
+            }
+            blacklistedSet = new Set(cleaned);
+            isLoaded = true;
+            return blacklistedSet.size;
+        },
+
+        async addAsync(accountNo) {
+            if (typeof ApiClient !== 'undefined' && ApiClient.isBackendActive()) {
+                try {
+                    const res = await ApiClient.post('/blacklist', { identifier: accountNo });
+                    const id = normalizeId(res.data.identifier);
+                    if (id) blacklistedSet.add(id);
+                    return {
+                        success: true,
+                        added: Boolean(res.data.added),
+                        size: blacklistedSet.size,
+                        message: res.message
+                    };
+                } catch (err) {
+                    return {
+                        success: false,
+                        added: false,
+                        size: blacklistedSet.size,
+                        message: err.message || 'Failed to add blacklist entry.'
+                    };
+                }
+            }
+            return this.add(accountNo);
+        },
+
+        async removeAsync(accountNo) {
+            if (typeof ApiClient !== 'undefined' && ApiClient.isBackendActive()) {
+                try {
+                    const cleanId = normalizeId(accountNo);
+                    const res = await ApiClient.delete(`/blacklist/${encodeURIComponent(cleanId)}`);
+                    blacklistedSet.delete(cleanId);
+                    return {
+                        success: true,
+                        removed: true,
+                        size: blacklistedSet.size,
+                        message: res.message
+                    };
+                } catch (err) {
+                    return {
+                        success: false,
+                        removed: false,
+                        size: blacklistedSet.size,
+                        message: err.message || 'Failed to remove blacklist entry.'
+                    };
+                }
+            }
+            return this.remove(accountNo);
+        },
+
+        async resetDefaultsAsync() {
+            if (typeof ApiClient !== 'undefined' && ApiClient.isBackendActive()) {
+                try {
+                    const res = await ApiClient.post('/blacklist/reset');
+                    this.hydrate(res.data.entries);
+                    return true;
+                } catch (_err) {
+                    return false;
+                }
+            }
+            return this.resetDefaults();
         }
     };
 })();

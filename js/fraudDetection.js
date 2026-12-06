@@ -245,6 +245,43 @@ const FraudDetectionEngine = (function () {
             saveSettings();
             isLoaded = true;
             return true;
+        },
+
+        /**
+         * Hydrate security & display settings from authoritative backend
+         * @param {Object} serverSettings
+         */
+        hydrate(serverSettings) {
+            if (serverSettings && typeof serverSettings === 'object') {
+                settings = {
+                    fraudScanningEnabled: typeof serverSettings.fraudScanningEnabled === 'boolean'
+                        ? serverSettings.fraudScanningEnabled
+                        : DEFAULT_SETTINGS.fraudScanningEnabled,
+                    blacklistCheckEnabled: typeof serverSettings.blacklistCheckEnabled === 'boolean'
+                        ? serverSettings.blacklistCheckEnabled
+                        : DEFAULT_SETTINGS.blacklistCheckEnabled,
+                    pushAlertsEnabled: typeof serverSettings.pushAlertsEnabled === 'boolean'
+                        ? serverSettings.pushAlertsEnabled
+                        : DEFAULT_SETTINGS.pushAlertsEnabled,
+                    compactDensity: typeof serverSettings.compactDensity === 'boolean'
+                        ? serverSettings.compactDensity
+                        : DEFAULT_SETTINGS.compactDensity
+                };
+            }
+            isLoaded = true;
+            return { ...settings };
+        },
+
+        async updateSettingsAsync(partial) {
+            if (typeof ApiClient !== 'undefined' && ApiClient.isBackendActive()) {
+                try {
+                    const res = await ApiClient.patch('/settings', partial);
+                    return this.hydrate(res.data.settings);
+                } catch (_err) {
+                    return { ...settings };
+                }
+            }
+            return this.updateSettings(partial);
         }
     };
 })();

@@ -343,6 +343,83 @@ const AlertManager = (function () {
             isLoaded = false;
             seedDefaults();
             return true;
+        },
+
+        /**
+         * Hydrate AlertManager registry from authoritative backend alerts
+         * @param {Array<Object>} alerts
+         */
+        hydrate(alerts) {
+            const seenIds = new Set();
+            const cleaned = [];
+            if (Array.isArray(alerts)) {
+                for (let i = 0; i < alerts.length; i++) {
+                    const normalized = normalizeAlert(alerts[i]);
+                    if (normalized && !seenIds.has(normalized.id)) {
+                        seenIds.add(normalized.id);
+                        cleaned.push(normalized);
+                    }
+                }
+            }
+            alertsList = cleaned;
+            isLoaded = true;
+            return alertsList.length;
+        },
+
+        /**
+         * Insert or update an authoritative backend alert locally
+         * @param {Object} rawAlert
+         */
+        upsertAlert(rawAlert) {
+            ensureLoaded();
+            const normalized = normalizeAlert(rawAlert);
+            if (!normalized) return null;
+            const idx = alertsList.findIndex(a => a.id === normalized.id);
+            if (idx >= 0) {
+                alertsList[idx] = normalized;
+            } else {
+                alertsList.unshift(normalized);
+            }
+            return normalized;
+        },
+
+        async resolveAlertAsync(alertId) {
+            if (typeof ApiClient !== 'undefined' && ApiClient.isBackendActive()) {
+                try {
+                    const res = await ApiClient.patch(`/alerts/${encodeURIComponent(alertId)}/resolve`);
+                    this.upsertAlert(res.data.alert);
+                    return true;
+                } catch (_err) {
+                    return false;
+                }
+            }
+            return this.resolveAlert(alertId);
+        },
+
+        async reopenAlertAsync(alertId) {
+            if (typeof ApiClient !== 'undefined' && ApiClient.isBackendActive()) {
+                try {
+                    const res = await ApiClient.patch(`/alerts/${encodeURIComponent(alertId)}/reopen`);
+                    this.upsertAlert(res.data.alert);
+                    return true;
+                } catch (_err) {
+                    return false;
+                }
+            }
+            return this.reopenAlert(alertId);
+        },
+
+        async dismissAlertAsync(alertId) {
+            if (typeof ApiClient !== 'undefined' && ApiClient.isBackendActive()) {
+                try {
+                    await ApiClient.delete(`/alerts/${encodeURIComponent(alertId)}`);
+                    alertsList = alertsList.filter(a => a.id !== alertId);
+                    return true;
+                } catch (_err) {
+                    return false;
+                }
+            }
+            return this.dismissAlert(alertId);
         }
     };
 })();

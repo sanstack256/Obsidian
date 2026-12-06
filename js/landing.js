@@ -252,16 +252,47 @@ const obsidianLanding = (function () {
         }
     }
 
-    function enterDemoEnvironment(mode, email) {
+    async function enterDemoEnvironment(mode, email, password) {
         if (isRedirecting) return;
         isRedirecting = true;
         showLoginError('');
 
         const rememberEl = document.getElementById('demo-remember');
+        const remember = Boolean(rememberEl && rememberEl.checked);
+        setLoadingState(true, mode === 'guest' ? 'Entering as Guest...' : 'Opening OBSIDIAN...');
+
+        // Authenticate against OBSIDIAN backend when reachable
+        if (typeof ApiClient !== 'undefined') {
+            try {
+                const healthy = await ApiClient.checkHealth();
+                if (healthy) {
+                    if (mode === 'guest') {
+                        await ApiClient.loginDemo();
+                    } else {
+                        try {
+                            await ApiClient.login(email, password, remember);
+                        } catch (loginErr) {
+                            // If demo credentials are used before seeding, /auth/demo auto-seeds
+                            if (email === DEMO_EMAIL && password === DEMO_PASSWORD) {
+                                await ApiClient.loginDemo();
+                            } else {
+                                isRedirecting = false;
+                                setLoadingState(false, 'Sign In to Dashboard');
+                                showLoginError(loginErr.message || 'Invalid credentials.');
+                                return;
+                            }
+                        }
+                    }
+                }
+            } catch (apiErr) {
+                console.warn('[OBSIDIAN Landing] Backend unavailable, continuing in local mode:', apiErr);
+            }
+        }
+
         const sessionPayload = {
             mode: mode,
             email: email || 'guest@obsidian.bank',
-            remember: Boolean(rememberEl && rememberEl.checked),
+            remember,
             startedAt: new Date().toISOString()
         };
 
@@ -272,8 +303,6 @@ const obsidianLanding = (function () {
         } catch (err) {
             console.warn('[OBSIDIAN Landing] sessionStorage unavailable:', err);
         }
-
-        setLoadingState(true, mode === 'guest' ? 'Entering as Guest...' : 'Opening OBSIDIAN...');
 
         const delayMs = prefersReducedMotion() ? 60 : 420;
         setTimeout(() => {
@@ -366,20 +395,29 @@ const obsidianLanding = (function () {
             });
         }
 
-        // Demo credentials form submit
+        // Demo / real credentials form submit
         if (form) {
-            form.addEventListener('submit', (e) => {
+            form.addEventListener('submit', async (e) => {
                 e.preventDefault();
-                const emailVal = (document.getElementById('demo-email') || {}).value || '';
-                const passVal = (document.getElementById('demo-password') || {}).value || '';
-                const check = validateDemoCredentials(emailVal, passVal);
+                const emailVal = String((document.getElementById('demo-email') || {}).value || '').trim().toLowerCase();
+                const passVal = String((document.getElementById('demo-password') || {}).value || '').trim();
 
-                if (!check.valid) {
-                    showLoginError(check.message);
+                if (!emailVal || !passVal) {
+                    showLoginError('Please enter both your email and password, or choose "Continue as Guest".');
                     return;
                 }
 
-                enterDemoEnvironment('demo', check.email);
+                // When backend is offline, fall back to demo credential check
+                const backendUp = typeof ApiClient !== 'undefined' ? await ApiClient.checkHealth() : false;
+                if (!backendUp) {
+                    const check = validateDemoCredentials(emailVal, passVal);
+                    if (!check.valid) {
+                        showLoginError(check.message);
+                        return;
+                    }
+                }
+
+                await enterDemoEnvironment('demo', emailVal, passVal);
             });
         }
 

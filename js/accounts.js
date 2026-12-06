@@ -607,6 +607,63 @@ const AccountsModule = (function () {
             isLoaded = false;
             seedDefaults();
             return true;
+        },
+
+        /**
+         * Hydrate in-memory AccountHashMap directly from authoritative backend records
+         * @param {Array<Object>} accountsList
+         */
+        hydrate(accountsList) {
+            accountsMap.clear();
+            if (Array.isArray(accountsList)) {
+                for (let i = 0; i < accountsList.length; i++) {
+                    const normalized = normalizeAccountRecord(accountsList[i]?.id, accountsList[i]);
+                    if (normalized) {
+                        accountsMap.put(normalized.id, normalized);
+                    }
+                }
+            }
+            isLoaded = true;
+            return accountsMap.size();
+        },
+
+        /**
+         * Upsert a single authoritative account snapshot into AccountHashMap
+         * @param {Object} accountRecord
+         */
+        syncAccount(accountRecord) {
+            ensureLoaded();
+            const normalized = normalizeAccountRecord(accountRecord?.id, accountRecord);
+            if (normalized) {
+                accountsMap.put(normalized.id, normalized);
+            }
+            return normalized;
+        },
+
+        async registerAccountAsync(account) {
+            if (typeof ApiClient !== 'undefined' && ApiClient.isBackendActive()) {
+                try {
+                    const res = await ApiClient.post('/accounts', account);
+                    const acc = this.syncAccount(res.data.account);
+                    return { success: true, account: acc, message: res.message };
+                } catch (err) {
+                    return { success: false, message: err.message || 'Failed to register account.' };
+                }
+            }
+            return this.registerAccount(account);
+        },
+
+        async setAccountStatusAsync(id, status) {
+            if (typeof ApiClient !== 'undefined' && ApiClient.isBackendActive()) {
+                try {
+                    const res = await ApiClient.patch(`/accounts/${encodeURIComponent(String(id).trim().toUpperCase())}/status`, { status });
+                    const acc = this.syncAccount(res.data.account);
+                    return { success: true, account: acc, message: res.message };
+                } catch (err) {
+                    return { success: false, message: err.message || 'Failed to update account status.' };
+                }
+            }
+            return this.setAccountStatus(id, status);
         }
     };
 })();
