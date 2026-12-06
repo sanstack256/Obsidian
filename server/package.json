@@ -9,8 +9,10 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:push": "prisma db push",
+    "prisma:constraints": "node prisma/applyConstraints.js",
     "prisma:seed": "node prisma/seed.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "test:live": "node tests/live_pg.e2e.js"
   },
   "dependencies": {
     "@prisma/client": "^6.5.0",
