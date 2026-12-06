@@ -1266,6 +1266,233 @@ var TransactionModule = (function () {
             };
         },
 
+        /**
+         * Hydrate master Array ledger, LIFO Undo Stack, and Linked List Audit Trail
+         * from authoritative backend bootstrap payload
+         */
+        hydrate(transactionsList, undoItems, auditLogsList) {
+            const seenIds = new Set();
+            const cleaned = [];
+            if (Array.isArray(transactionsList)) {
+                for (let i = 0; i < transactionsList.length; i++) {
+                    const normalized = normalizeTransaction(transactionsList[i]);
+                    if (normalized && !seenIds.has(normalized.id)) {
+                        seenIds.add(normalized.id);
+                        cleaned.push(normalized);
+                    }
+                }
+            }
+            transactionsCache = cleaned;
+
+            const validUndo = sanitizeUndoStackItems(undoItems || [], transactionsCache);
+            undoStack = createStackInstance(validUndo);
+            isLoaded = true;
+
+            if (typeof TransactionProcessor !== 'undefined') {
+                TransactionProcessor.init();
+                const auditLedger = TransactionProcessor.getAuditLedger();
+                if (auditLedger && Array.isArray(auditLogsList) && auditLogsList.length > 0) {
+                    auditLedger.fromArray(auditLogsList);
+                } else {
+                    TransactionProcessor.syncAuditLedger(transactionsCache);
+                }
+            }
+
+            return transactionsCache.length;
+        },
+
+        /**
+         * Hydrate ALL OBSIDIAN modules from a single /api/v1/bootstrap or /api/v1/demo/reset payload
+         */
+        hydrateFromBootstrap(payload) {
+            if (!payload || typeof payload !== 'object') return false;
+            if (typeof AccountsModule !== 'undefined') AccountsModule.hydrate(payload.accounts || []);
+            if (typeof BlacklistManager !== 'undefined') BlacklistManager.hydrate(payload.blacklist || []);
+            if (typeof AlertManager !== 'undefined') AlertManager.hydrate(payload.alerts || []);
+            if (typeof FraudDetectionEngine !== 'undefined') FraudDetectionEngine.hydrate(payload.settings || {});
+            this.hydrate(payload.transactions || [], payload.undoStack || [], payload.auditLogs || []);
+            return true;
+        },
+
+        /**
+         * Helper: execute transaction via backend API while still staging through FIFO TransactionQueue
+         * and updating AccountHashMap, Array Ledger, LIFO Undo Stack, AlertManager, and Linked List
+         */
+        async _executeTransactionViaApi(endpoint, body, type) {
+            const queue = typeof TransactionProcessor !== 'undefined' ? TransactionProcessor.getQueue() : null;
+            const stagedItem = {
+                id: `REQ-${Date.now()}`,
+                type,
+                fromAccount: body.fromAccount || null,
+                toAccount: body.toAccount || null,
+                amount: Number(body.amount),
+                status: 'PENDING'
+            };
+
+            if (queue) {
+                queue.enqueue(stagedItem);
+                stagedItem.status = 'PROCESSING';
+            }
+
+            try {
+                const res = await ApiClient.post(endpoint, body, { idempotent: true });
+                const data = res.data || {};
+                const txn = data.transaction ? normalizeTransaction(data.transaction) : null;
+
+                if (Array.isArray(data.updatedAccounts) && typeof AccountsModule !== 'undefined') {
+                    for (let i = 0; i < data.updatedAccounts.length; i++) {
+                        AccountsModule.syncAccount(data.updatedAccounts[i]);
+                    }
+                }
+
+                if (txn) {
+                    stagedItem.id = txn.id;
+                    stagedItem.status = txn.status;
+                    // Append to in-memory Array ledger without rewriting localStorage
+                    const exists = transactionsCache.some(t => t.id === txn.id);
+                    if (!exists) {
+                        transactionsCache.push(txn);
+                    }
+                }
+
+                if (data.alert && typeof AlertManager !== 'undefined') {
+                    AlertManager.upsertAlert(data.alert);
+                }
+
+                if (data.auditLog && typeof TransactionProcessor !== 'undefined') {
+                    const auditLedger = TransactionProcessor.getAuditLedger();
+                    if (auditLedger) {
+                        auditLedger.append(data.auditLog);
+                    }
+                }
+
+                if (data.success && txn && txn.status === 'COMPLETED' && undoStack) {
+                    undoStack.push({
+                        transactionId: txn.id,
+                        type: txn.type,
+                        accountId: txn.toAccount || txn.fromAccount || null,
+                        fromAccountId: txn.fromAccount,
+                        toAccountId: txn.toAccount,
+                        amount: txn.amount,
+                        timestamp: txn.timestamp
+                    });
+                }
+
+                return {
+                    success: Boolean(res.success),
+                    status: res.status || (txn ? txn.status : 'FAILED'),
+                    message: res.message,
+                    transaction: txn,
+                    alert: data.alert || null
+                };
+            } catch (err) {
+                stagedItem.status = 'REJECTED';
+                return {
+                    success: false,
+                    status: 'REJECTED',
+                    message: err.message || 'Transaction request failed.'
+                };
+            } finally {
+                if (queue && !queue.isEmpty()) {
+                    queue.dequeue();
+                }
+            }
+        },
+
+        async depositAsync(accountId, amount, description) {
+            if (typeof ApiClient !== 'undefined' && ApiClient.isBackendActive()) {
+                return this._executeTransactionViaApi('/transactions/deposit', {
+                    toAccount: accountId,
+                    amount: Number(amount),
+                    description
+                }, 'DEPOSIT');
+            }
+            return this.deposit(accountId, amount, description);
+        },
+
+        async withdrawAsync(accountId, amount, description) {
+            if (typeof ApiClient !== 'undefined' && ApiClient.isBackendActive()) {
+                return this._executeTransactionViaApi('/transactions/withdraw', {
+                    fromAccount: accountId,
+                    amount: Number(amount),
+                    description
+                }, 'WITHDRAWAL');
+            }
+            return this.withdraw(accountId, amount, description);
+        },
+
+        async transferAsync(fromAccountId, toAccountId, amount, description) {
+            if (typeof ApiClient !== 'undefined' && ApiClient.isBackendActive()) {
+                return this._executeTransactionViaApi('/transactions/transfer', {
+                    fromAccount: fromAccountId,
+                    toAccount: toAccountId,
+                    amount: Number(amount),
+                    description
+                }, 'TRANSFER');
+            }
+            return this.transfer(fromAccountId, toAccountId, amount, description);
+        },
+
+        async undoLastTransactionAsync() {
+            if (typeof ApiClient !== 'undefined' && ApiClient.isBackendActive()) {
+                try {
+                    const res = await ApiClient.post('/transactions/undo');
+                    const data = res.data || {};
+
+                    if (Array.isArray(data.updatedAccounts) && typeof AccountsModule !== 'undefined') {
+                        for (let i = 0; i < data.updatedAccounts.length; i++) {
+                            AccountsModule.syncAccount(data.updatedAccounts[i]);
+                        }
+                    }
+
+                    if (undoStack && !undoStack.isEmpty()) {
+                        undoStack.pop();
+                    }
+
+                    if (data.transaction) {
+                        const updated = normalizeTransaction(data.transaction);
+                        const idx = transactionsCache.findIndex(t => t.id === updated.id);
+                        if (idx >= 0) transactionsCache[idx] = updated;
+                    }
+
+                    if (data.auditLog && typeof TransactionProcessor !== 'undefined') {
+                        const auditLedger = TransactionProcessor.getAuditLedger();
+                        if (auditLedger) {
+                            auditLedger.append(data.auditLog);
+                        }
+                    }
+
+                    return {
+                        success: true,
+                        message: res.message,
+                        transaction: data.transaction
+                    };
+                } catch (err) {
+                    return {
+                        success: false,
+                        message: err.message || 'Undo transaction failed.'
+                    };
+                }
+            }
+            return this.undoLastTransaction();
+        },
+
+        async resetDemoDataAsync() {
+            if (typeof ApiClient !== 'undefined' && ApiClient.isBackendActive()) {
+                try {
+                    const res = await ApiClient.post('/demo/reset');
+                    this.hydrateFromBootstrap(res.data);
+                    if (typeof TransactionProcessor !== 'undefined') {
+                        TransactionProcessor.resetQueue();
+                    }
+                    return { success: true, message: res.message };
+                } catch (err) {
+                    return { success: false, message: err.message || 'Failed to reset demo data.' };
+                }
+            }
+            return this.resetDemoData();
+        },
+
         bubbleSortAmountAscending,
         bubbleSortAmountAscendingWithStats,
         selectionSortAmountDescending,

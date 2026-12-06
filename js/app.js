@@ -39,14 +39,40 @@ const appUI = {
     /**
      * Application entry point (guarded against double initialization)
      */
-    init() {
+    async init() {
         if (this.isInitialized) {
             this.refreshUI();
             return;
         }
 
-        // 1. Initialize core modules once in dependency order
-        TransactionModule.init();
+        // 1. Initialize core modules — hydrate from PostgreSQL backend if available, else local fallback
+        let hydratedFromBackend = false;
+        if (typeof ApiClient !== 'undefined') {
+            try {
+                const healthy = await ApiClient.checkHealth();
+                if (healthy) {
+                    if (!ApiClient.getAccessToken()) {
+                        const refreshed = await ApiClient.refreshAccessToken();
+                        if (!refreshed) {
+                            await ApiClient.loginDemo();
+                        }
+                    }
+                    const boot = await ApiClient.get('/bootstrap');
+                    if (boot && boot.success && boot.data) {
+                        ApiClient.setBackendActive(true);
+                        TransactionModule.hydrateFromBootstrap(boot.data);
+                        hydratedFromBackend = true;
+                    }
+                }
+            } catch (err) {
+                console.warn('[OBSIDIAN] Backend hydration unavailable; using local mode:', err.message);
+                ApiClient.setBackendActive(false);
+            }
+        }
+
+        if (!hydratedFromBackend) {
+            TransactionModule.init();
+        }
 
         // 2. Setup Navigation, Quick Actions, Global Search & Shell
         this.setupNavigation();
@@ -877,8 +903,8 @@ const appUI = {
         });
     },
 
-    executeUndoConfirmed() {
-        const result = TransactionModule.undoLastTransaction();
+    async executeUndoConfirmed() {
+        const result = await TransactionModule.undoLastTransactionAsync();
         if (result.success) {
             this.showToast(result.message, 'success');
             this.refreshUI();
@@ -1075,7 +1101,7 @@ const appUI = {
         }
     },
 
-    withSubmitGuard(buttonId, fn) {
+    async withSubmitGuard(buttonId, fn) {
         if (this.isSubmitting) return;
         this.isSubmitting = true;
         const btn = document.getElementById(buttonId);
@@ -1085,7 +1111,7 @@ const appUI = {
             btn.textContent = 'Processing...';
         }
         try {
-            fn();
+            await fn();
         } finally {
             this.isSubmitting = false;
             if (btn) {
@@ -1113,7 +1139,7 @@ const appUI = {
         if (depositForm) {
             depositForm.addEventListener('submit', (e) => {
                 e.preventDefault();
-                this.withSubmitGuard('btn-submit-deposit', () => {
+                this.withSubmitGuard('btn-submit-deposit', async () => {
                     const accountId = document.getElementById('deposit-account').value;
                     const amountInput = document.getElementById('deposit-amount');
                     const remarksInput = document.getElementById('deposit-remarks');
@@ -1131,7 +1157,7 @@ const appUI = {
                     const rawRemarks = remarksInput.value.trim();
                     const remarks = rawRemarks || (modeSelect ? `Deposit via ${modeSelect.value}` : '');
 
-                    const result = TransactionModule.deposit(accountId, amount, remarks);
+                    const result = await TransactionModule.depositAsync(accountId, amount, remarks);
                     const tone = result.success ? 'success' : (result.status === 'FLAGGED' ? 'warning' : 'danger');
                     this.showInlineFormFeedback(result.message, tone);
                     this.showToast(result.message, tone);
@@ -1149,7 +1175,7 @@ const appUI = {
         if (withdrawalForm) {
             withdrawalForm.addEventListener('submit', (e) => {
                 e.preventDefault();
-                this.withSubmitGuard('btn-submit-withdrawal', () => {
+                this.withSubmitGuard('btn-submit-withdrawal', async () => {
                     const accountId = document.getElementById('withdrawal-account').value;
                     const amountInput = document.getElementById('withdrawal-amount');
                     const remarksInput = document.getElementById('withdrawal-remarks');
@@ -1167,7 +1193,7 @@ const appUI = {
                     const rawRemarks = remarksInput.value.trim();
                     const remarks = rawRemarks || (channelSelect ? `Withdrawal via ${channelSelect.value}` : '');
 
-                    const result = TransactionModule.withdraw(accountId, amount, remarks);
+                    const result = await TransactionModule.withdrawAsync(accountId, amount, remarks);
                     const tone = result.success ? 'success' : (result.status === 'FLAGGED' ? 'warning' : 'danger');
                     this.showInlineFormFeedback(result.message, tone);
                     this.showToast(result.message, tone);
@@ -1185,7 +1211,7 @@ const appUI = {
         if (transferForm) {
             transferForm.addEventListener('submit', (e) => {
                 e.preventDefault();
-                this.withSubmitGuard('btn-submit-transfer', () => {
+                this.withSubmitGuard('btn-submit-transfer', async () => {
                     const fromAccountId = document.getElementById('transfer-from-account').value;
                     const toSelectVal = document.getElementById('transfer-to-account').value;
                     const customInput = document.getElementById('transfer-custom-account-id');
@@ -1218,7 +1244,7 @@ const appUI = {
                     const rawNote = noteInput.value.trim();
                     const note = rawNote || (methodSelect ? `${methodSelect.value} Transfer to ${toAccountId}` : '');
 
-                    const result = TransactionModule.transfer(fromAccountId, toAccountId, amount, note);
+                    const result = await TransactionModule.transferAsync(fromAccountId, toAccountId, amount, note);
                     const tone = result.success ? 'success' : (result.status === 'FLAGGED' ? 'warning' : 'danger');
                     this.showInlineFormFeedback(result.message, tone);
                     this.showToast(result.message, tone);
@@ -1606,8 +1632,8 @@ const appUI = {
         const isCurrentlyActive = String(acc.status || 'Active').toLowerCase() === 'active';
         const nextStatus = isCurrentlyActive ? 'Frozen' : 'Active';
 
-        const applyStatus = () => {
-            const res = AccountsModule.setAccountStatus(accountId, nextStatus);
+        const applyStatus = async () => {
+            const res = await AccountsModule.setAccountStatusAsync(accountId, nextStatus);
             if (res.success) {
                 this.showToast(res.message, nextStatus === 'Frozen' ? 'warning' : 'success');
                 this.refreshUI();
@@ -1709,7 +1735,7 @@ const appUI = {
         });
 
         if (form) {
-            form.addEventListener('submit', (e) => {
+            form.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const idVal = document.getElementById('new-acc-id').value.trim().toUpperCase();
                 const nameVal = document.getElementById('new-acc-name').value.trim();
@@ -1732,7 +1758,7 @@ const appUI = {
                     return;
                 }
 
-                const res = AccountsModule.registerAccount({
+                const res = await AccountsModule.registerAccountAsync({
                     id: idVal,
                     name: nameVal,
                     type: typeVal,
@@ -1956,8 +1982,8 @@ const appUI = {
                     message: 'Restore the AML Blacklist Set to its default high-risk identifiers?',
                     confirmText: 'Reset Set',
                     variant: 'danger',
-                    onConfirm: () => {
-                        BlacklistManager.resetDefaults();
+                    onConfirm: async () => {
+                        await BlacklistManager.resetDefaultsAsync();
                         this.refreshUI();
                         this.showToast('AML Blacklist Set restored to default entries.', 'success');
                     }
@@ -1966,12 +1992,12 @@ const appUI = {
         }
     },
 
-    addBlacklistEntry(accountNo) {
+    async addBlacklistEntry(accountNo) {
         if (!accountNo || !accountNo.trim()) {
             this.showToast('Please enter a non-empty identifier to blacklist.', 'warning');
             return;
         }
-        const res = BlacklistManager.add(accountNo.trim());
+        const res = await BlacklistManager.addAsync(accountNo.trim());
         this.refreshUI();
         if (!res.success) this.showToast(res.message, 'danger');
         else if (res.added) this.showToast(res.message, 'danger');
@@ -1979,8 +2005,8 @@ const appUI = {
     },
 
     removeBlacklistEntry(accountNo, askConfirm = false) {
-        const executeRemoval = () => {
-            const res = BlacklistManager.remove(accountNo);
+        const executeRemoval = async () => {
+            const res = await BlacklistManager.removeAsync(accountNo);
             this.refreshUI();
             if (res && res.success) {
                 this.showToast(res.message, 'neutral');
@@ -2187,22 +2213,22 @@ const appUI = {
         });
     },
 
-    resolveFraudAlert(alertId) {
-        if (AlertManager.resolveAlert(alertId)) {
+    async resolveFraudAlert(alertId) {
+        if (await AlertManager.resolveAlertAsync(alertId)) {
             this.showToast(`Alert ${alertId} marked as RESOLVED.`, 'success');
             this.refreshUI();
         }
     },
 
-    reopenFraudAlert(alertId) {
-        if (AlertManager.reopenAlert(alertId)) {
+    async reopenFraudAlert(alertId) {
+        if (await AlertManager.reopenAlertAsync(alertId)) {
             this.showToast(`Alert ${alertId} reopened as UNRESOLVED.`, 'warning');
             this.refreshUI();
         }
     },
 
-    dismissFraudAlert(alertId) {
-        if (AlertManager.dismissAlert(alertId)) {
+    async dismissFraudAlert(alertId) {
+        if (await AlertManager.dismissAlertAsync(alertId)) {
             this.showToast(`Alert ${alertId} dismissed from registry.`, 'neutral');
             this.refreshUI();
         }
@@ -2783,8 +2809,8 @@ const appUI = {
         const densityToggle = document.getElementById('setting-compact-density');
 
         if (fraudToggle) {
-            fraudToggle.addEventListener('change', () => {
-                FraudDetectionEngine.updateSettings({ fraudScanningEnabled: fraudToggle.checked });
+            fraudToggle.addEventListener('change', async () => {
+                await FraudDetectionEngine.updateSettingsAsync({ fraudScanningEnabled: fraudToggle.checked });
                 this.updateSystemStatusIndicator();
                 this.showToast(`Real-time fraud heuristic scanning ${fraudToggle.checked ? 'enabled' : 'disabled'}.`,
                     fraudToggle.checked ? 'success' : 'warning');
@@ -2792,8 +2818,8 @@ const appUI = {
         }
 
         if (blacklistToggle) {
-            blacklistToggle.addEventListener('change', () => {
-                FraudDetectionEngine.updateSettings({ blacklistCheckEnabled: blacklistToggle.checked });
+            blacklistToggle.addEventListener('change', async () => {
+                await FraudDetectionEngine.updateSettingsAsync({ blacklistCheckEnabled: blacklistToggle.checked });
                 this.updateSystemStatusIndicator();
                 this.showToast(`AML Set blacklist checking ${blacklistToggle.checked ? 'enabled' : 'disabled'}.`,
                     blacklistToggle.checked ? 'success' : 'warning');
@@ -2801,15 +2827,15 @@ const appUI = {
         }
 
         if (pushToggle) {
-            pushToggle.addEventListener('change', () => {
-                FraudDetectionEngine.updateSettings({ pushAlertsEnabled: pushToggle.checked });
+            pushToggle.addEventListener('change', async () => {
+                await FraudDetectionEngine.updateSettingsAsync({ pushAlertsEnabled: pushToggle.checked });
                 this.showToast(`In-app toast notifications ${pushToggle.checked ? 'enabled' : 'muted'}.`, 'neutral', true);
             });
         }
 
         if (densityToggle) {
-            densityToggle.addEventListener('change', () => {
-                FraudDetectionEngine.updateSettings({ compactDensity: densityToggle.checked });
+            densityToggle.addEventListener('change', async () => {
+                await FraudDetectionEngine.updateSettingsAsync({ compactDensity: densityToggle.checked });
                 this.applyDensityPreference(densityToggle.checked);
                 this.showToast(`Compact table density ${densityToggle.checked ? 'enabled' : 'disabled'}.`, 'neutral');
             });
@@ -2846,6 +2872,18 @@ const appUI = {
     renderStorageSummary() {
         const el = document.getElementById('settings-storage-summary');
         if (!el) return;
+        if (typeof ApiClient !== 'undefined' && ApiClient.isBackendActive()) {
+            const user = ApiClient.getCurrentUser();
+            const accCount = typeof AccountsModule !== 'undefined' ? AccountsModule.getAccountsList().length : 0;
+            const txnCount = typeof TransactionModule !== 'undefined' ? TransactionModule.getAllTransactions().length : 0;
+            const alertCount = typeof AlertManager !== 'undefined' ? AlertManager.getAllAlerts().length : 0;
+            const blCount = typeof BlacklistManager !== 'undefined' ? BlacklistManager.size() : 0;
+            el.textContent =
+                `Persistence Mode: PostgreSQL + Prisma REST API (Authenticated)\n` +
+                `Session User: ${user ? user.email : 'Demo Session'}\n` +
+                `Hydrated Records: ${accCount} accounts • ${txnCount} transactions • ${alertCount} alerts • ${blCount} blacklist entries`;
+            return;
+        }
         const keys = [
             'obsidian_accounts_v1',
             'obsidian_transactions_v1',
@@ -2861,7 +2899,7 @@ const appUI = {
             totalBytes += bytes;
             return `${k}: ${(bytes / 1024).toFixed(2)} KB`;
         });
-        el.textContent = `Total Persisted Footprint: ${(totalBytes / 1024).toFixed(2)} KB\n` + lines.join('\n');
+        el.textContent = `Total Persisted Footprint (Offline Local Mode): ${(totalBytes / 1024).toFixed(2)} KB\n` + lines.join('\n');
     },
 
     updateSystemStatusIndicator() {
@@ -2886,13 +2924,13 @@ const appUI = {
                     message: 'This will restore default accounts (ACC101–ACC103), 128 historical ledger records, an empty session undo stack, default blacklist entries, alerts, and preferences.\n\nAll local changes in this browser will be cleared.',
                     confirmText: 'Reset Demo Data',
                     variant: 'danger',
-                    onConfirm: () => {
-                        const res = TransactionModule.resetDemoData();
+                    onConfirm: async () => {
+                        const res = await TransactionModule.resetDemoDataAsync();
                         this.currentPage = 1;
                         if (this.demoQueue) this.demoQueue.clear(true);
                         this.syncSettingsControls();
                         this.refreshUI();
-                        this.showToast(res.message, 'success', true);
+                        this.showToast(res.message, res.success ? 'success' : 'danger', true);
                     }
                 });
             });

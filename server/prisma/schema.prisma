@@ -1,0 +1,223 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  FROZEN
+}
+
+enum TransactionType {
+  DEPOSIT
+  WITHDRAWAL
+  TRANSFER
+}
+
+enum TransactionStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  FLAGGED
+  REVERSED
+}
+
+enum AlertSeverity {
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum AlertStatus {
+  UNRESOLVED
+  RESOLVED
+}
+
+enum AuditEventType {
+  DEPOSIT
+  WITHDRAWAL
+  TRANSFER
+  REVERSAL
+  ACCOUNT_CREATED
+  ACCOUNT_STATUS_CHANGED
+  BLACKLIST_UPDATED
+  ALERT_UPDATED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  fullName     String   @map("full_name")
+  role         UserRole @default(USER)
+  isDemo       Boolean  @default(false) @map("is_demo")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  accounts         Account[]
+  transactions     Transaction[]
+  fraudAlerts      FraudAlert[]
+  auditLogs        AuditLog[]
+  blacklistEntries BlacklistEntry[]
+  settings         UserSetting?
+  refreshTokens    RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model UserSetting {
+  userId                String   @id @map("user_id")
+  fraudScanningEnabled  Boolean  @default(true) @map("fraud_scanning_enabled")
+  blacklistCheckEnabled Boolean  @default(true) @map("blacklist_check_enabled")
+  pushAlertsEnabled     Boolean  @default(true) @map("push_alerts_enabled")
+  compactDensity        Boolean  @default(false) @map("compact_density")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_settings")
+}
+
+model Account {
+  id              String        @id @default(uuid())
+  userId          String        @map("user_id")
+  accountCode     String        @map("account_code")
+  accountNumber   String        @map("account_number")
+  name            String
+  type            String        @default("Savings Account")
+  balancePaise    BigInt        @default(0) @map("balance_paise")
+  currency        String        @default("INR")
+  status          AccountStatus @default(ACTIVE)
+  dailyLimitPaise BigInt        @default(10000000) @map("daily_limit_paise")
+  ifsc            String        @default("OBSD0000001")
+  branch          String        @default("OBSIDIAN Digital Branch")
+  isPrimary       Boolean       @default(false) @map("is_primary")
+  isExternal      Boolean       @default(false) @map("is_external")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  user                 User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  outgoingTransactions Transaction[] @relation("FromAccount")
+  incomingTransactions Transaction[] @relation("ToAccount")
+
+  @@unique([userId, accountCode])
+  @@index([userId, status])
+  @@map("accounts")
+}
+
+model Transaction {
+  id              String            @id @default(uuid())
+  userId          String            @map("user_id")
+  txnCode         String            @map("txn_code")
+  fromAccountId   String?           @map("from_account_id")
+  toAccountId     String?           @map("to_account_id")
+  fromAccountCode String?           @map("from_account_code")
+  toAccountCode   String?           @map("to_account_code")
+  type            TransactionType
+  amountPaise     BigInt            @map("amount_paise")
+  description     String
+  status          TransactionStatus @default(PENDING)
+  isFraud         Boolean           @default(false) @map("is_fraud")
+  fraudReasons    String[]          @default([]) @map("fraud_reasons")
+  isHistorical    Boolean           @default(false) @map("is_historical")
+  idempotencyKey  String?           @map("idempotency_key")
+  reversedAt      DateTime?         @map("reversed_at")
+  createdAt       DateTime          @default(now()) @map("created_at")
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  fromAccount Account?     @relation("FromAccount", fields: [fromAccountId], references: [id], onDelete: Restrict)
+  toAccount   Account?     @relation("ToAccount", fields: [toAccountId], references: [id], onDelete: Restrict)
+  fraudAlerts FraudAlert[]
+  auditLogs   AuditLog[]
+
+  @@unique([userId, txnCode])
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, status, createdAt(sort: Desc)])
+  @@index([fromAccountId, createdAt])
+  @@map("transactions")
+}
+
+model FraudAlert {
+  id             String        @id @default(uuid())
+  userId         String        @map("user_id")
+  alertCode      String        @map("alert_code")
+  transactionId  String?       @map("transaction_id")
+  triggerTxnCode String        @map("trigger_txn_code")
+  title          String
+  description    String
+  severity       AlertSeverity
+  ruleId         String        @map("rule_id")
+  flaggedEntity  String        @map("flagged_entity")
+  anomalyScore   Decimal       @db.Decimal(4, 2) @map("anomaly_score")
+  status         AlertStatus   @default(UNRESOLVED)
+  resolvedAt     DateTime?     @map("resolved_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, alertCode])
+  @@index([userId, status, severity])
+  @@map("fraud_alerts")
+}
+
+model AuditLog {
+  id              String         @id @default(uuid())
+  sequenceNo      BigInt         @default(autoincrement()) @map("sequence_no")
+  userId          String         @map("user_id")
+  recordCode      String         @map("record_code")
+  transactionId   String?        @map("transaction_id")
+  eventType       AuditEventType @map("event_type")
+  fromAccountCode String?        @map("from_account_code")
+  toAccountCode   String?        @map("to_account_code")
+  amountPaise     BigInt?        @map("amount_paise")
+  status          String
+  description     String
+  metadata        Json?
+  createdAt       DateTime       @default(now()) @map("created_at")
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, sequenceNo(sort: Asc)])
+  @@map("audit_logs")
+}
+
+model BlacklistEntry {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  identifier String
+  reason     String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, identifier])
+  @@map("blacklist_entries")
+}
